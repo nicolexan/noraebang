@@ -114,8 +114,8 @@
 			<p class="eyebrow">노래방 · <em>noraebang</em></p>
 			<h1>A noraebang for the music I love dearly.</h1>
 			<p class="lede">
-				I'm abandoning my music streaming subscriptions and built my own. noraebang is a customizable personal music library cloud web application. 
-				You'll be able to stream the music you own while paying pennies for the storage. I believe in directly supporting the artists I love so I believe it will be better than paying for streaming without owning anything.
+				I'm abandoning my music streaming subscriptions and built my own. noraebang is a customizable personal music library on the cloud.
+				You'll be able to stream the music you own while paying pennies for the storage. I love directly supporting the artists I listen to.
 			</p>
 			<div class="cta">
 				<a class="btn primary" href="/app">
