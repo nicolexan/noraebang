@@ -17,8 +17,7 @@
 {#if notAllowed}
 	<Notice title="This is a private library">
 		<p>
-			noraebang is a personal music library and sign-in is invite only. That Google account isn't on
-			the list.
+			noraebang is a personal music library and sign-in is invite only. Unfortunately, you're not on our list.
 		</p>
 		<a class="btn" href="/">Back home</a>
 	</Notice>

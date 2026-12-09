@@ -1,7 +1,7 @@
 <script lang="ts">
 	const title = '노래방 · noraebang';
 	const description =
-		'A personal, self-hosted music streamer for music I actually own. Private, invite-only, on the web and on my phone.';
+		'A personal, self-hosted music streamer for music I actually own. Private, invite-only, on the web and on mobile.';
 
 	// Decorative demo player in the hero.
 	let playing = $state(false);
@@ -10,11 +10,11 @@
 		{
 			icon: 'disc',
 			title: 'My files, my library',
-			body: 'Purchased MP3s live in my own cloud storage. Nothing gets pulled when a licence expires.'
+			body: 'Purchased MP3s live in my own cloud storage.'
 		},
 		{
 			icon: 'list',
-			title: 'Playlists my way',
+			title: 'Customizable playlists',
 			body: 'Custom names, cover art and descriptions, with my favourites pinned to the top.'
 		},
 		{
@@ -111,11 +111,11 @@
 <main>
 	<section class="hero">
 		<div class="hero-copy">
-			<p class="eyebrow">노래방 · noraebang · <em>"singing room"</em></p>
-			<h1>A little singing room for the music I actually own.</h1>
+			<p class="eyebrow">노래방 · <em>noraebang</em></p>
+			<h1>A noraebang for the music I love dearly.</h1>
 			<p class="lede">
-				I'm leaving streaming subscriptions behind, so I built my own. noraebang streams the MP3s
-				I've bought from my own cloud: on the web, and on my phone even when I'm offline.
+				I'm abandoning my music streaming subscriptions and built my own. noraebang is a customizable personal music library cloud web application. 
+				You'll be able to stream the music you own while paying pennies for the storage. I believe in directly supporting the artists I love so I believe it will be better than paying for streaming without owning anything.
 			</p>
 			<div class="cta">
 				<a class="btn primary" href="/app">

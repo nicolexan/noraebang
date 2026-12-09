@@ -1,6 +1,6 @@
 # 노래방 · Noraebang
 
-A personal, self-hosted music streamer for music I own: a "singing room" for my purchased MP3s.
+A personal, self-hosted music streamer for music I own.
 Private and invite-only, on the web at **https://noraebang.nicolexan.com** and (later) on Android.
 
 Infrastructure lives in the Cloud repo under `Terraform/noraebang`.
