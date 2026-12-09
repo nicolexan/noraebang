@@ -1,0 +1,204 @@
+/**
+ * The one audio player for the whole app. It lives outside any page component, so music
+ * keeps playing while you move between pages.
+ *
+ * Audio streams straight from S3 through short-lived presigned links fetched from the API.
+ * Links are cached until shortly before they expire, the next track's link is fetched
+ * ahead of time, and an expired link is replaced transparently (resuming where it was).
+ */
+import { api } from './api';
+import type { Track } from './types';
+
+type StreamLink = { url: string; expiresAt: number };
+
+const LINK_MARGIN_MS = 5 * 60 * 1000;
+const RESTART_THRESHOLD_S = 3; // "previous" restarts the song if we're past this point
+
+class Player {
+	queue = $state<Track[]>([]);
+	index = $state(-1);
+	playing = $state(false);
+	buffering = $state(false);
+	currentTime = $state(0);
+	duration = $state(0);
+	error = $state<string | null>(null);
+
+	current = $derived<Track | null>(this.queue[this.index] ?? null);
+	hasNext = $derived(this.index < this.queue.length - 1);
+
+	#audio: HTMLAudioElement | null = null;
+	#links = new Map<string, StreamLink>();
+	#loadToken = 0;
+	#retriedTrack: string | null = null;
+
+	// ------------------------------------------------------------ public controls
+	/** Replace the queue with `tracks` and start playing at `startIndex`. */
+	playQueue(tracks: Track[], startIndex = 0) {
+		this.queue = [...tracks];
+		void this.#load(startIndex, true);
+	}
+
+	toggle() {
+		const audio = this.#audio;
+		if (!audio || !this.current) return;
+		if (audio.paused) void audio.play().catch(() => {});
+		else audio.pause();
+	}
+
+	next() {
+		if (this.hasNext) void this.#load(this.index + 1, true);
+	}
+
+	prev() {
+		if (this.currentTime > RESTART_THRESHOLD_S || this.index <= 0) this.seek(0);
+		else void this.#load(this.index - 1, true);
+	}
+
+	seek(seconds: number) {
+		if (!this.#audio) return;
+		const t = Math.max(0, Math.min(seconds, this.duration || seconds));
+		this.#audio.currentTime = t;
+		this.currentTime = t;
+		this.#syncPosition();
+	}
+
+	// ------------------------------------------------------------ internals
+	#element(): HTMLAudioElement {
+		if (this.#audio) return this.#audio;
+		const audio = new Audio();
+		audio.preload = 'auto';
+		audio.addEventListener('timeupdate', () => (this.currentTime = audio.currentTime));
+		audio.addEventListener('durationchange', () => {
+			if (Number.isFinite(audio.duration)) this.duration = audio.duration;
+			this.#syncPosition();
+		});
+		audio.addEventListener('play', () => (this.playing = true));
+		audio.addEventListener('pause', () => (this.playing = false));
+		audio.addEventListener('waiting', () => (this.buffering = true));
+		audio.addEventListener('playing', () => {
+			this.buffering = false;
+			this.error = null;
+		});
+		audio.addEventListener('canplay', () => (this.buffering = false));
+		audio.addEventListener('seeked', () => this.#syncPosition());
+		audio.addEventListener('ended', () => {
+			if (this.hasNext) this.next();
+			else this.playing = false;
+		});
+		audio.addEventListener('error', () => this.#recover());
+		this.#audio = audio;
+		this.#setupMediaSession();
+		return audio;
+	}
+
+	async #link(track: Track): Promise<string> {
+		const cached = this.#links.get(track.id);
+		if (cached && cached.expiresAt - Date.now() > LINK_MARGIN_MS) return cached.url;
+		const { url, expiresIn } = await api<{ url: string; expiresIn: number }>(
+			`/tracks/${track.id}/stream`
+		);
+		this.#links.set(track.id, { url, expiresAt: Date.now() + expiresIn * 1000 });
+		return url;
+	}
+
+	async #load(index: number, autoplay: boolean, resumeAt = 0) {
+		const track = this.queue[index];
+		if (!track) return;
+		const token = ++this.#loadToken;
+		const audio = this.#element();
+
+		this.index = index;
+		this.error = null;
+		this.buffering = true;
+		this.currentTime = resumeAt;
+		this.duration = track.durationSec ?? 0;
+		if (resumeAt === 0) this.#retriedTrack = null;
+		this.#updateMetadata();
+
+		try {
+			const url = await this.#link(track);
+			if (token !== this.#loadToken) return; // the user already picked another song
+			audio.src = url;
+			if (resumeAt > 0) {
+				audio.addEventListener('loadedmetadata', () => (audio.currentTime = resumeAt), {
+					once: true
+				});
+			}
+			if (autoplay) await audio.play();
+		} catch (err) {
+			if (token !== this.#loadToken) return;
+			this.buffering = false;
+			// Autoplay can be blocked until the user interacts; that's not a real error.
+			if (err instanceof DOMException && err.name === 'NotAllowedError') return;
+			this.error = 'Could not play this song.';
+		}
+
+		const upcoming = this.queue[index + 1];
+		if (upcoming) void this.#link(upcoming).catch(() => {});
+	}
+
+	/** Most playback errors are an expired link: get a fresh one once and carry on. */
+	#recover() {
+		const track = this.current;
+		const audio = this.#audio;
+		if (!track || !audio || !audio.src) return;
+		if (this.#retriedTrack === track.id) {
+			this.buffering = false;
+			this.playing = false;
+			this.error = 'Could not play this song.';
+			return;
+		}
+		this.#retriedTrack = track.id;
+		this.#links.delete(track.id);
+		void this.#load(this.index, true, audio.currentTime || this.currentTime);
+	}
+
+	// ------------------------------------------------------------ lock screen / headphones
+	#setupMediaSession() {
+		if (!('mediaSession' in navigator)) return;
+		const ms = navigator.mediaSession;
+		const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+			['play', () => void this.#audio?.play()],
+			['pause', () => this.#audio?.pause()],
+			['previoustrack', () => this.prev()],
+			['nexttrack', () => this.next()],
+			['seekto', (d) => d.seekTime != null && this.seek(d.seekTime)],
+			['seekbackward', (d) => this.seek(this.currentTime - (d.seekOffset ?? 10))],
+			['seekforward', (d) => this.seek(this.currentTime + (d.seekOffset ?? 10))]
+		];
+		for (const [action, handler] of handlers) {
+			try {
+				ms.setActionHandler(action, handler);
+			} catch {
+				/* action not supported by this browser */
+			}
+		}
+	}
+
+	#updateMetadata() {
+		if (!('mediaSession' in navigator) || !this.current) return;
+		const t = this.current;
+		navigator.mediaSession.metadata = new MediaMetadata({
+			title: t.title,
+			artist: t.artist,
+			album: t.album,
+			artwork: t.artUrl ? [{ src: t.artUrl, sizes: '512x512' }] : []
+		});
+	}
+
+	#syncPosition() {
+		const audio = this.#audio;
+		if (!('mediaSession' in navigator) || !audio || !Number.isFinite(audio.duration)) return;
+		try {
+			navigator.mediaSession.setPositionState({
+				duration: audio.duration,
+				playbackRate: audio.playbackRate,
+				position: Math.min(audio.currentTime, audio.duration)
+			});
+		} catch {
+			/* ignore */
+		}
+	}
+}
+
+export const player = new Player();

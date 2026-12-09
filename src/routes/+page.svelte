@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+
 	const title = '노래방 · noraebang';
 	const description =
 		'A personal, self-hosted music streamer for music I actually own. Private, invite-only, on the web and on mobile.';
@@ -6,7 +8,7 @@
 	// Decorative demo player in the hero.
 	let playing = $state(false);
 
-	const features = [
+	const features: { icon: IconName; title: string; body: string }[] = [
 		{
 			icon: 'disc',
 			title: 'My files, my library',
@@ -59,46 +61,6 @@
 	<meta property="og:image" content="https://noraebang.nicolexan.com/og.png" />
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
-
-{#snippet icon(name: string)}
-	<svg
-		viewBox="0 0 24 24"
-		width="22"
-		height="22"
-		fill="none"
-		stroke="currentColor"
-		stroke-width="1.8"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		aria-hidden="true"
-	>
-		{#if name === 'disc'}
-			<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" />
-		{:else if name === 'list'}
-			<path d="M8 6h12M8 12h12M8 18h8M4 6h.01M4 12h.01M4 18h.01" />
-		{:else if name === 'tag'}
-			<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" /><circle
-				cx="7.5"
-				cy="7.5"
-				r="1.2"
-			/>
-		{:else if name === 'shuffle'}
-			<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
-		{:else if name === 'phone'}
-			<rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" />
-		{:else if name === 'lock'}
-			<rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
-		{:else if name === 'play'}
-			<path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />
-		{:else if name === 'pause'}
-			<path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" stroke="none" />
-		{:else if name === 'prev'}
-			<path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z" fill="currentColor" stroke="none" />
-		{:else if name === 'next'}
-			<path d="m13 6 8 6-8 6zM3 6l8 6-8 6z" fill="currentColor" stroke="none" />
-		{/if}
-	</svg>
-{/snippet}
 
 <header class="nav">
 	<a href="/" class="brand" aria-label="noraebang home">
@@ -160,16 +122,16 @@
 				<div class="bar"><div class="fill" class:moving={playing}></div></div>
 			</div>
 			<div class="controls">
-				<button class="icon-btn" aria-label="Previous (demo)" tabindex="-1">{@render icon('prev')}</button>
+				<button class="icon-btn" aria-label="Previous (demo)" tabindex="-1"><Icon name="prev" /></button>
 				<button
 					class="icon-btn big"
 					aria-label={playing ? 'Pause demo' : 'Play demo'}
 					aria-pressed={playing}
 					onclick={() => (playing = !playing)}
 				>
-					{@render icon(playing ? 'pause' : 'play')}
+					<Icon name={playing ? 'pause' : 'play'} />
 				</button>
-				<button class="icon-btn" aria-label="Next (demo)" tabindex="-1">{@render icon('next')}</button>
+				<button class="icon-btn" aria-label="Next (demo)" tabindex="-1"><Icon name="next" /></button>
 			</div>
 		</div>
 	</section>
@@ -179,7 +141,7 @@
 		<ul class="grid">
 			{#each features as f (f.title)}
 				<li class="card neu">
-					<span class="badge">{@render icon(f.icon)}</span>
+					<span class="badge"><Icon name={f.icon} /></span>
 					<h3>{f.title}</h3>
 					<p>{f.body}</p>
 				</li>
