@@ -1,0 +1,74 @@
+name: Deploy Web App
+
+on:
+  push:
+    branches:
+      - 'main'
+  workflow_dispatch:
+
+env:
+  AWS_REGION: 'us-east-1'
+  BUCKET_NAME: noraebang-web
+
+permissions:
+  id-token: write # required for GitHub OIDC -> AWS
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  Deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4 # version comes from "packageManager" in package.json
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type Check
+        run: pnpm check
+
+      - name: Build
+        run: pnpm build
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.ROLE_DEPLOY }}
+          role-session-name: GitHub_to_AWS_via_FederatedOIDC
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Three passes so each kind of file gets the right browser cache lifetime.
+      - name: Deploy to S3
+        run: |
+          # 1. Content-hashed JS/CSS: safe to cache forever.
+          aws s3 sync build/_app/immutable "s3://$BUCKET_NAME/_app/immutable" \
+            --cache-control "public,max-age=31536000,immutable"
+
+          # 2. Fonts, images, icons: cache for an hour. --delete removes files no longer in the build.
+          aws s3 sync build/ "s3://$BUCKET_NAME/" --delete \
+            --exclude "_app/immutable/*" --exclude "*.html" \
+            --cache-control "public,max-age=3600"
+
+          # 3. HTML: always revalidate so new deploys show up immediately.
+          aws s3 sync build/ "s3://$BUCKET_NAME/" \
+            --exclude "*" --include "*.html" \
+            --cache-control "no-cache"
+
+      - name: Invalidate CloudFront Cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ secrets.DIST_ID }} \
+            --paths "/*"
