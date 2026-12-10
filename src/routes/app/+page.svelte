@@ -2,22 +2,55 @@
 	import { formatTime } from '#lib/format.ts';
 	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
-	import Cover from '#lib/components/Cover.svelte';
+	import { playlists } from '#lib/playlists.svelte.ts';
+	import type { Track } from '#lib/types.ts';
+	import { picker } from '#lib/ui.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import Sleeve from '#lib/components/Sleeve.svelte';
+	import TrackList from '#lib/components/TrackList.svelte';
+
+	type SortKey = 'artist' | 'title' | 'added' | 'genre';
+	const SORTS: { key: SortKey; label: string }[] = [
+		{ key: 'artist', label: 'Artist & album' },
+		{ key: 'title', label: 'Title' },
+		{ key: 'added', label: 'Recently added' },
+		{ key: 'genre', label: 'Genre' }
+	];
+	const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 	let query = $state('');
+	let genre = $state<string | null>(null);
+	let sort = $state<SortKey>('artist');
+
+	/** Genres with song counts, most common first. */
+	const genres = $derived.by(() => {
+		const counts = new Map<string, number>();
+		for (const t of library.tracks) counts.set(t.genre, (counts.get(t.genre) ?? 0) + 1);
+		return [...counts].sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]));
+	});
 
 	const visible = $derived.by(() => {
 		const q = query.trim().toLowerCase();
-		if (!q) return library.tracks;
-		return library.tracks.filter((t) =>
-			[t.title, t.artist, t.album, t.genre].some((field) => field?.toLowerCase().includes(q))
-		);
+		let list: Track[] = library.tracks; // already in artist/album/track order
+		if (genre) list = list.filter((t) => t.genre === genre);
+		if (q) {
+			list = list.filter((t) =>
+				[t.title, t.artist, t.album, t.genre].some((f) => f?.toLowerCase().includes(q))
+			);
+		}
+		if (sort === 'title') list = [...list].sort((a, b) => collator.compare(a.title, b.title));
+		if (sort === 'added')
+			list = [...list].sort((a, b) => (b.addedAt ?? '').localeCompare(a.addedAt ?? ''));
+		if (sort === 'genre') list = [...list].sort((a, b) => collator.compare(a.genre, b.genre));
+		return list;
 	});
 
 	const totalTime = $derived(
 		formatTime(library.tracks.reduce((sum, t) => sum + (t.durationSec ?? 0), 0))
 	);
+
+	const firstArt = (ids: string[]) =>
+		ids.map((id) => library.tracks.find((t) => t.id === id)?.artUrl).find(Boolean);
 </script>
 
 <svelte:head>
@@ -34,12 +67,37 @@
 			</p>
 		{/if}
 	</div>
-
-	<label class="search">
-		<Icon name="search" size={18} />
-		<input type="search" placeholder="Search songs, artists, albums" bind:value={query} />
-	</label>
+	<div class="head-actions">
+		<button
+			class="btn"
+			disabled={!visible.length}
+			onclick={() => player.playQueue(visible, -1, { shuffle: true })}
+		>
+			<Icon name="shuffle" size={18} /> Shuffle
+		</button>
+		<label class="search">
+			<Icon name="search" size={18} />
+			<input type="search" placeholder="Search songs, artists, albums" bind:value={query} />
+		</label>
+	</div>
 </section>
+
+{#if playlists.pinned.length}
+	<section class="pinned" aria-labelledby="pinned-title">
+		<h2 id="pinned-title">Pinned</h2>
+		<div class="shelf">
+			{#each playlists.pinned as p (p.id)}
+				<Sleeve
+					size="sm"
+					href="/app/playlists/{p.id}"
+					title={p.name}
+					subtitle="{p.trackIds.length} songs"
+					cover={p.coverUrl ?? firstArt(p.trackIds)}
+				/>
+			{/each}
+		</div>
+	</section>
+{/if}
 
 {#if !library.loaded && library.loading}
 	<p class="state">Loading your library…</p>
@@ -55,38 +113,44 @@
 		<h2>No songs yet</h2>
 		<p>Upload MP3s to your folder in the library bucket and they'll appear here in a few seconds.</p>
 	</div>
-{:else if visible.length === 0}
-	<p class="state">No songs match "{query}".</p>
 {:else}
-	<ol class="tracks">
-		{#each visible as track, i (track.id)}
-			{@const active = player.current?.id === track.id}
-			<li>
+	<div class="toolbar">
+		<div class="genres" role="group" aria-label="Filter by genre">
+			<button class="chip" aria-pressed={genre === null} onclick={() => (genre = null)}>All</button>
+			{#each genres as [name, count] (name)}
 				<button
-					class="row"
-					class:active
-					aria-current={active ? 'true' : undefined}
-					onclick={() => player.playQueue(visible, i)}
+					class="chip"
+					aria-pressed={genre === name}
+					onclick={() => (genre = genre === name ? null : name)}
 				>
-					<span class="art">
-						<Cover src={track.artUrl} size={46} />
-						{#if active}
-							<span class="eq" class:paused={!player.playing} aria-hidden="true">
-								<i></i><i></i><i></i>
-							</span>
-						{/if}
-					</span>
-					<span class="main">
-						<span class="title">{track.title}</span>
-						<span class="artist">{track.artist}</span>
-					</span>
-					<span class="album">{track.album}</span>
-					<span class="genre">{track.genre}</span>
-					<span class="dur">{formatTime(track.durationSec)}</span>
+					{name} <span class="n">{count}</span>
 				</button>
-			</li>
-		{/each}
-	</ol>
+			{/each}
+		</div>
+		<label class="sort">
+			<span class="visually-hidden">Sort by</span>
+			<select bind:value={sort}>
+				{#each SORTS as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
+			</select>
+		</label>
+	</div>
+
+	{#if visible.length === 0}
+		<p class="state">No songs match{query ? ` "${query}"` : ''}{genre ? ` in ${genre}` : ''}.</p>
+	{:else}
+		<TrackList tracks={visible} onplay={(i) => player.playQueue(visible, i)}>
+			{#snippet action(track)}
+				<button
+					class="icon-btn"
+					aria-label="Add {track.title} to a playlist"
+					title="Add to playlist"
+					onclick={() => picker.open([track.id])}
+				>
+					<Icon name="plus" size={18} />
+				</button>
+			{/snippet}
+		</TrackList>
+	{/if}
 {/if}
 
 <style>
@@ -96,20 +160,33 @@
 		align-items: end;
 		justify-content: space-between;
 		gap: 1.25rem;
-		padding-block: 1rem 1.75rem;
+		padding-block: 1rem 1.5rem;
 	}
 	h1 {
 		font-size: clamp(2.2rem, 5vw, 3rem);
+	}
+	h2 {
+		font-size: 1.6rem;
 	}
 	.sub {
 		color: var(--muted);
 		margin-top: 0.25rem;
 	}
+	.head-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		align-items: center;
+	}
+	.btn:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
 	.search {
 		display: flex;
 		align-items: center;
 		gap: 0.6rem;
-		width: min(340px, 100%);
+		width: min(320px, 100%);
 		padding: 0.7rem 1.1rem;
 		border-radius: 999px;
 		box-shadow: var(--inset);
@@ -118,15 +195,64 @@
 	.search input {
 		flex: 1;
 		min-width: 0;
-		border: 0;
+		padding: 0;
+		box-shadow: none;
 		background: none;
-		color: var(--text);
-		font: inherit;
 		outline: none;
 	}
 	.search:focus-within {
 		outline: 2px solid var(--accent);
 		outline-offset: 3px;
+	}
+
+	.pinned {
+		display: grid;
+		gap: 1rem;
+		margin-bottom: 2rem;
+	}
+	.shelf {
+		display: flex;
+		gap: 1.5rem;
+		overflow-x: auto;
+		padding: 0.75rem 0.5rem 1rem;
+		margin-inline: -0.5rem;
+		scrollbar-width: thin;
+	}
+
+	.toolbar {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		margin-bottom: 1.25rem;
+	}
+	.genres {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		gap: 0.6rem;
+		overflow-x: auto;
+		padding: 0.5rem 0.5rem 0.75rem;
+		margin: -0.5rem -0.5rem -0.75rem;
+		scrollbar-width: thin;
+	}
+	.chip .n {
+		margin-left: 0.25rem;
+		opacity: 0.6;
+		font-weight: 400;
+	}
+	.sort select {
+		width: auto;
+		padding: 0.55rem 0.9rem;
+		font-size: 0.9rem;
+		border-radius: 999px;
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.state {
@@ -146,114 +272,13 @@
 		font-size: 1.8rem;
 	}
 
-	.tracks {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: 0.5rem;
-	}
-	.row {
-		width: 100%;
-		display: grid;
-		grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 0.8fr) 3.5rem;
-		align-items: center;
-		gap: 1rem;
-		padding: 0.6rem 1rem;
-		border: 0;
-		border-radius: 18px;
-		background: transparent;
-		color: var(--text);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-		transition: box-shadow 0.15s ease;
-	}
-	.row:hover {
-		box-shadow: var(--raise-sm);
-	}
-	.row.active {
-		box-shadow: var(--raise);
-	}
-	.art {
-		position: relative;
-	}
-	.main {
-		display: grid;
-		min-width: 0;
-	}
-	.title,
-	.artist,
-	.album,
-	.genre {
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.title {
-		font-weight: 600;
-	}
-	.active .title {
-		color: var(--accent);
-	}
-	.artist,
-	.album,
-	.genre,
-	.dur {
-		color: var(--muted);
-		font-size: 0.92rem;
-	}
-	.dur {
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-	}
-
-	/* Little equalizer over the cover of the playing song. */
-	.eq {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: end;
-		justify-content: center;
-		gap: 3px;
-		padding-bottom: 12px;
-		border-radius: 12px;
-		background: color-mix(in srgb, var(--bg) 55%, transparent);
-	}
-	.eq i {
-		width: 4px;
-		height: 18px;
-		border-radius: 2px;
-		background: var(--accent);
-		transform-origin: bottom;
-		animation: eq 0.9s ease-in-out infinite;
-	}
-	.eq i:nth-child(2) {
-		animation-delay: -0.3s;
-	}
-	.eq i:nth-child(3) {
-		animation-delay: -0.6s;
-	}
-	.eq.paused i {
-		animation-play-state: paused;
-	}
-	@keyframes eq {
-		0%,
-		100% {
-			transform: scaleY(0.3);
+	@media (max-width: 600px) {
+		.toolbar {
+			flex-direction: column;
+			align-items: stretch;
 		}
-		50% {
-			transform: scaleY(1);
-		}
-	}
-
-	@media (max-width: 720px) {
-		.row {
-			grid-template-columns: auto minmax(0, 1fr) 3rem;
-		}
-		.album,
-		.genre {
-			display: none;
+		.sort select {
+			width: 100%;
 		}
 	}
 </style>

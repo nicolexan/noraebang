@@ -148,6 +148,62 @@ img {
 	box-shadow: var(--inset);
 }
 
+/* Form fields: inset wells. */
+input:not([type='range']):not([type='file']),
+textarea,
+select {
+	width: 100%;
+	padding: 0.75rem 1rem;
+	border: 0;
+	border-radius: 14px;
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	box-shadow: var(--inset);
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+textarea {
+	resize: vertical;
+}
+.field {
+	display: grid;
+	gap: 0.4rem;
+}
+.field > span {
+	font-weight: 600;
+	font-size: 0.9rem;
+}
+.field em {
+	color: var(--muted);
+	font-style: normal;
+	font-weight: 400;
+}
+
+/* Pill toggles (genre chips, nav). */
+.chip {
+	flex: none;
+	padding: 0.45rem 1rem;
+	border: 0;
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--muted);
+	font: 600 0.88rem var(--font-body);
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	box-shadow: var(--raise-sm);
+}
+.chip[aria-pressed='true'],
+.chip[aria-current='page'] {
+	color: var(--accent);
+	box-shadow: var(--inset);
+}
+
 /* Show the logo variant that matches the colour scheme. */
 .only-dark {
 	display: none !important;

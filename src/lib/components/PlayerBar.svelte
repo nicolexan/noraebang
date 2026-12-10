@@ -24,7 +24,16 @@
 
 		<div class="center">
 			<div class="controls">
-				<button class="icon-btn" aria-label="Previous" onclick={() => player.prev()}>
+				<button
+					class="icon-btn small"
+					aria-label="Shuffle"
+					title={player.shuffle ? 'Shuffle on' : 'Shuffle off'}
+					aria-pressed={player.shuffle}
+					onclick={() => player.toggleShuffle()}
+				>
+					<Icon name="shuffle" size={16} />
+				</button>
+				<button class="icon-btn prev" aria-label="Previous" onclick={() => player.prev()}>
 					<Icon name="prev" size={18} />
 				</button>
 				<button
@@ -123,6 +132,14 @@
 		width: 3.1rem;
 		height: 3.1rem;
 	}
+	.controls .small {
+		width: 2.1rem;
+		height: 2.1rem;
+		color: var(--muted);
+	}
+	.controls [aria-pressed='true'] {
+		color: var(--accent);
+	}
 	.icon-btn:disabled {
 		opacity: 0.4;
 		cursor: default;
@@ -193,6 +210,10 @@
 			top: 0.75rem;
 			right: 1rem;
 			gap: 0.5rem;
+		}
+		/* Previous stays on the lock screen / headphones; the bar keeps shuffle, play, next. */
+		.controls .prev {
+			display: none;
 		}
 		.time {
 			min-width: 2.4rem;

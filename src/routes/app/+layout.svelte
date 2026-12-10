@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 	import { isSignedIn, login, logout, profile, type Profile } from '#lib/auth.ts';
 	import { library } from '#lib/library.svelte.ts';
+	import { playlists } from '#lib/playlists.svelte.ts';
+	import AddToPlaylist from '#lib/components/AddToPlaylist.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PlayerBar from '#lib/components/PlayerBar.svelte';
+	import Toast from '#lib/components/Toast.svelte';
 
 	let { children }: LayoutProps = $props();
 
@@ -19,12 +23,19 @@
 		me = profile();
 		ready = true;
 		void library.load();
+		void playlists.load();
 
-		// Coming back to the tab after a while: refresh the list (and its cover links) if stale.
-		const onVisible = () => document.visibilityState === 'visible' && void library.load();
+		// Coming back to the tab after a while: refresh lists (and their cover links) if stale.
+		const onVisible = () => {
+			if (document.visibilityState !== 'visible') return;
+			void library.load();
+			void playlists.load();
+		};
 		document.addEventListener('visibilitychange', onVisible);
 		return () => document.removeEventListener('visibilitychange', onVisible);
 	});
+
+	const onPlaylists = $derived(page.url.pathname.startsWith('/app/playlists'));
 </script>
 
 <svelte:head>
@@ -37,6 +48,10 @@
 			<img class="only-light" src="/img/wordmark-black.webp" alt="" width="720" height="321" />
 			<img class="only-dark" src="/img/wordmark-white.webp" alt="" width="720" height="321" />
 		</a>
+		<nav class="nav" aria-label="Sections">
+			<a class="chip" href="/app" aria-current={onPlaylists ? undefined : 'page'}>Library</a>
+			<a class="chip" href="/app/playlists" aria-current={onPlaylists ? 'page' : undefined}>Playlists</a>
+		</nav>
 		<div class="user">
 			{#if me?.picture}
 				<img class="avatar" src={me.picture} alt="" referrerpolicy="no-referrer" width="36" height="36" />
@@ -52,6 +67,8 @@
 	</main>
 
 	<PlayerBar />
+	<AddToPlaylist />
+	<Toast />
 {:else}
 	<p class="signing-in">Signing you in…</p>
 {/if}
@@ -66,7 +83,20 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 1rem;
 		padding-block: 1.25rem;
+	}
+	.nav {
+		display: flex;
+		gap: 0.6rem;
+	}
+	@media (max-width: 520px) {
+		.brand img {
+			height: 32px;
+		}
+		.avatar {
+			display: none;
+		}
 	}
 	.brand img {
 		height: 40px;

@@ -13,7 +13,15 @@
 		| 'search'
 		| 'logout'
 		| 'music'
-		| 'refresh';
+		| 'refresh'
+		| 'plus'
+		| 'minus'
+		| 'close'
+		| 'pin'
+		| 'edit'
+		| 'trash'
+		| 'image'
+		| 'check';
 </script>
 
 <script lang="ts">
@@ -60,5 +68,22 @@
 		<path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
 	{:else if name === 'refresh'}
 		<path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" />
+	{:else if name === 'plus'}
+		<path d="M12 5v14M5 12h14" />
+	{:else if name === 'minus'}
+		<path d="M5 12h14" />
+	{:else if name === 'close'}
+		<path d="M6 6l12 12M18 6 6 18" />
+	{:else if name === 'pin'}
+		<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6ZM12 15v6" />
+	{:else if name === 'edit'}
+		<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4" />
+	{:else if name === 'trash'}
+		<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+	{:else if name === 'image'}
+		<rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="1.8" />
+		<path d="m21 16-5-5-9 9" />
+	{:else if name === 'check'}
+		<path d="m5 12 5 5 9-10" />
 	{/if}
 </svg>

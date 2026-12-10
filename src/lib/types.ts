@@ -12,3 +12,15 @@ export type Track = {
 	addedAt?: string;
 	artUrl?: string;
 };
+
+export type Playlist = {
+	id: string;
+	name: string;
+	description: string;
+	pinned: boolean;
+	pinnedAt?: string;
+	trackIds: string[];
+	createdAt: string;
+	updatedAt: string;
+	coverUrl?: string;
+};

@@ -14,9 +14,20 @@ type StreamLink = { url: string; expiresAt: number };
 const LINK_MARGIN_MS = 5 * 60 * 1000;
 const RESTART_THRESHOLD_S = 3; // "previous" restarts the song if we're past this point
 
+/** Fisher–Yates shuffle (returns a new array). */
+function shuffled<T>(items: T[]): T[] {
+	const out = [...items];
+	for (let i = out.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[out[i], out[j]] = [out[j], out[i]];
+	}
+	return out;
+}
+
 class Player {
 	queue = $state<Track[]>([]);
 	index = $state(-1);
+	shuffle = $state(false);
 	playing = $state(false);
 	buffering = $state(false);
 	currentTime = $state(0);
@@ -30,12 +41,41 @@ class Player {
 	#links = new Map<string, StreamLink>();
 	#loadToken = 0;
 	#retriedTrack: string | null = null;
+	#original: Track[] = []; // the list as given, so shuffle can be turned off again
 
 	// ------------------------------------------------------------ public controls
-	/** Replace the queue with `tracks` and start playing at `startIndex`. */
-	playQueue(tracks: Track[], startIndex = 0) {
-		this.queue = [...tracks];
-		void this.#load(startIndex, true);
+	/**
+	 * Replace the queue with `tracks` and start playing. With shuffle on, the chosen song
+	 * plays first and the rest follow in random order; startIndex -1 means "any song".
+	 */
+	playQueue(tracks: Track[], startIndex = 0, opts: { shuffle?: boolean } = {}) {
+		if (!tracks.length) return;
+		if (opts.shuffle !== undefined) this.shuffle = opts.shuffle;
+		this.#original = [...tracks];
+		if (this.shuffle) {
+			const first = tracks[startIndex] ?? tracks[Math.floor(Math.random() * tracks.length)];
+			this.queue = [first, ...shuffled(tracks.filter((t) => t.id !== first.id))];
+			void this.#load(0, true);
+		} else {
+			this.queue = [...tracks];
+			void this.#load(Math.max(0, startIndex), true);
+		}
+	}
+
+	/** Turn shuffle on/off without interrupting the current song. */
+	toggleShuffle() {
+		this.shuffle = !this.shuffle;
+		const current = this.current;
+		if (!current) return;
+		if (this.shuffle) {
+			this.queue = [current, ...shuffled(this.#original.filter((t) => t.id !== current.id))];
+			this.index = 0;
+		} else {
+			this.queue = [...this.#original];
+			this.index = Math.max(0, this.queue.findIndex((t) => t.id === current.id));
+		}
+		const upcoming = this.queue[this.index + 1];
+		if (upcoming) void this.#link(upcoming).catch(() => {});
 	}
 
 	toggle() {

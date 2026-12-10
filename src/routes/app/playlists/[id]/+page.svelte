@@ -1,0 +1,334 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { formatTime } from '#lib/format.ts';
+	import { library } from '#lib/library.svelte.ts';
+	import { player } from '#lib/player.svelte.ts';
+	import { playlists } from '#lib/playlists.svelte.ts';
+	import type { Track } from '#lib/types.ts';
+	import { toast } from '#lib/ui.svelte.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import PlaylistForm from '#lib/components/PlaylistForm.svelte';
+	import TrackList from '#lib/components/TrackList.svelte';
+
+	const playlist = $derived(playlists.get(page.params.id ?? ''));
+
+	// Songs in playlist order; IDs of songs since removed from the library are skipped.
+	const tracks = $derived.by(() => {
+		const byId = new Map(library.tracks.map((t) => [t.id, t]));
+		return (playlist?.trackIds ?? []).map((id) => byId.get(id)).filter((t): t is Track => !!t);
+	});
+	const total = $derived(formatTime(tracks.reduce((s, t) => s + (t.durationSec ?? 0), 0)));
+	const cover = $derived(playlist?.coverUrl ?? tracks.find((t) => t.artUrl)?.artUrl);
+
+	let editing = $state(false);
+	let uploading = $state(false);
+	let fileInput = $state<HTMLInputElement>();
+
+	async function onCoverPicked(e: Event & { currentTarget: HTMLInputElement }) {
+		const file = e.currentTarget.files?.[0];
+		e.currentTarget.value = '';
+		if (!file || !playlist) return;
+		uploading = true;
+		try {
+			await playlists.setCover(playlist.id, file);
+			toast.show('Cover updated');
+		} catch (err) {
+			toast.show(err instanceof Error ? err.message : "Couldn't update the cover");
+		} finally {
+			uploading = false;
+		}
+	}
+
+	async function remove() {
+		if (!playlist || !confirm(`Delete "${playlist.name}"? Your songs stay in the library.`)) return;
+		try {
+			await playlists.remove(playlist.id);
+			toast.show('Playlist deleted');
+			await goto('/app/playlists');
+		} catch {
+			toast.show("Couldn't delete the playlist");
+		}
+	}
+
+	async function pin() {
+		if (!playlist) return;
+		const wasPinned = playlist.pinned;
+		try {
+			await playlists.togglePin(playlist.id);
+			toast.show(wasPinned ? 'Unpinned' : 'Pinned to your library');
+		} catch {
+			toast.show("Couldn't update the pin");
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>{playlist?.name ?? 'Playlist'} · noraebang</title>
+</svelte:head>
+
+{#if !playlists.loaded}
+	<p class="state">Loading…</p>
+{:else if !playlist}
+	<div class="state">
+		<h1>Playlist not found</h1>
+		<a class="btn" href="/app/playlists">All playlists</a>
+	</div>
+{:else}
+	<section class="hero">
+		<button
+			class="cover-btn"
+			title="Change cover"
+			aria-label="Change cover"
+			disabled={uploading}
+			onclick={() => fileInput?.click()}
+		>
+			<span class="vinyl" aria-hidden="true"></span>
+			<span class="cover">
+				{#if cover}
+					<img src={cover} alt="" />
+				{:else}
+					<Icon name="music" size={48} />
+				{/if}
+				<span class="cover-hint">
+					<Icon name="image" size={20} />
+					{uploading ? 'Uploading…' : 'Change cover'}
+				</span>
+			</span>
+		</button>
+		<input
+			bind:this={fileInput}
+			type="file"
+			accept="image/jpeg,image/png,image/webp"
+			hidden
+			onchange={onCoverPicked}
+		/>
+
+		<div class="info">
+			<p class="eyebrow">Playlist</p>
+			<h1>{playlist.name}</h1>
+			{#if playlist.description}<p class="desc">{playlist.description}</p>{/if}
+			<p class="meta">{tracks.length} {tracks.length === 1 ? 'song' : 'songs'} · {total}</p>
+
+			<div class="actions">
+				<button
+					class="icon-btn big"
+					aria-label="Play"
+					disabled={!tracks.length}
+					onclick={() => player.playQueue(tracks, 0, { shuffle: false })}
+				>
+					<Icon name="play" />
+				</button>
+				<button
+					class="icon-btn"
+					aria-label="Shuffle play"
+					title="Shuffle play"
+					disabled={!tracks.length}
+					onclick={() => player.playQueue(tracks, -1, { shuffle: true })}
+				>
+					<Icon name="shuffle" size={18} />
+				</button>
+				<button
+					class="icon-btn"
+					aria-label={playlist.pinned ? 'Unpin' : 'Pin'}
+					aria-pressed={playlist.pinned}
+					title={playlist.pinned ? 'Unpin' : 'Pin to library'}
+					onclick={pin}
+				>
+					<Icon name="pin" size={18} />
+				</button>
+				<button class="icon-btn" aria-label="Edit details" title="Edit details" onclick={() => (editing = true)}>
+					<Icon name="edit" size={18} />
+				</button>
+				<button class="icon-btn" aria-label="Delete playlist" title="Delete playlist" onclick={remove}>
+					<Icon name="trash" size={18} />
+				</button>
+			</div>
+		</div>
+	</section>
+
+	{#if tracks.length === 0}
+		<div class="state empty neu">
+			<h2>No songs yet</h2>
+			<p>Add songs from your Library with the ＋ button next to each one.</p>
+			<a class="btn" href="/app">Go to Library</a>
+		</div>
+	{:else}
+		<TrackList {tracks} onplay={(i) => player.playQueue(tracks, i)}>
+			{#snippet action(track)}
+				<button
+					class="icon-btn"
+					aria-label="Remove {track.title} from this playlist"
+					title="Remove from playlist"
+					onclick={() =>
+						playlists
+							.removeTrack(playlist.id, track.id)
+							.catch(() => toast.show("Couldn't remove the song"))}
+				>
+					<Icon name="minus" size={18} />
+				</button>
+			{/snippet}
+		</TrackList>
+	{/if}
+
+	<PlaylistForm
+		open={editing}
+		title="Edit playlist"
+		initial={{ name: playlist.name, description: playlist.description }}
+		onclose={() => (editing = false)}
+		onsave={async (values) => {
+			await playlists.update(playlist.id, values);
+		}}
+	/>
+{/if}
+
+<style>
+	.hero {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: clamp(1.5rem, 5vw, 3.5rem);
+		align-items: center;
+		padding-block: 1rem 2.5rem;
+	}
+
+	/* Cover as a sleeve with the record peeking out; click to change it. */
+	.cover-btn {
+		position: relative;
+		width: clamp(180px, 28vw, 260px);
+		aspect-ratio: 1;
+		margin-right: clamp(2rem, 6vw, 4.5rem);
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+	.cover {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		border-radius: 18px;
+		overflow: hidden;
+		background: var(--surface);
+		color: var(--muted);
+		box-shadow: var(--raise);
+	}
+	.cover img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.cover-hint {
+		position: absolute;
+		inset: auto 0 0 0;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.6rem;
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: #fff;
+		background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
+		opacity: 0;
+		transition: opacity 0.2s ease;
+	}
+	.cover-btn:hover .cover-hint,
+	.cover-btn:focus-visible .cover-hint,
+	.cover-btn:disabled .cover-hint {
+		opacity: 1;
+	}
+	.vinyl {
+		position: absolute;
+		top: 5%;
+		left: 30%;
+		width: 90%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle, var(--accent) 0 15%, #111 15.5% 17%, transparent 17.5%),
+			repeating-radial-gradient(circle, #1c1c1e 0 2px, #2a2a2d 2px 3px);
+		box-shadow: var(--raise-sm);
+	}
+	.info {
+		min-width: 0;
+		display: grid;
+		gap: 0.5rem;
+	}
+	.eyebrow {
+		color: var(--accent);
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+	h1 {
+		font-size: clamp(2.2rem, 5vw, 3.4rem);
+		overflow-wrap: anywhere;
+	}
+	.desc {
+		color: var(--muted);
+		max-width: 40rem;
+		white-space: pre-line;
+	}
+	.meta {
+		color: var(--muted);
+		font-size: 0.92rem;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.9rem;
+		margin-top: 0.75rem;
+	}
+	.actions .icon-btn {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+	.actions .icon-btn.big {
+		width: 3.75rem;
+		height: 3.75rem;
+	}
+	.actions .icon-btn[aria-pressed='true'] {
+		color: var(--accent);
+	}
+	.icon-btn:disabled {
+		opacity: 0.45;
+		cursor: default;
+	}
+
+	.state {
+		display: grid;
+		justify-items: start;
+		gap: 1rem;
+		color: var(--muted);
+		padding-block: 2rem;
+	}
+	.empty {
+		padding: 2rem;
+		justify-items: center;
+		text-align: center;
+	}
+	.empty h2 {
+		color: var(--text);
+		font-size: 1.8rem;
+	}
+
+	@media (max-width: 640px) {
+		.hero {
+			grid-template-columns: 1fr;
+			justify-items: center;
+			text-align: center;
+		}
+		.cover-btn {
+			margin-right: 3rem;
+		}
+		.info {
+			justify-items: center;
+		}
+		.actions {
+			justify-content: center;
+		}
+	}
+</style>
