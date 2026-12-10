@@ -25,6 +25,15 @@
 	const playingThis = $derived(player.isPlayingFrom(source));
 	$effect(() => player.setContext(source, tracks));
 
+	/**
+	 * Shuffle button: if this playlist is already playing, keep the current song and shuffle
+	 * the rest (no-op if already shuffled); otherwise start the playlist shuffled.
+	 */
+	function shufflePlay() {
+		if (playingThis) player.shuffleOn();
+		else player.playQueue(tracks, -1, { shuffle: true, source });
+	}
+
 	/** Big button: pause/resume while this playlist is playing, otherwise start it. */
 	function playOrPause() {
 		if (playingThis) player.toggle();
@@ -133,8 +142,9 @@
 					class="icon-btn"
 					aria-label="Shuffle play"
 					title="Shuffle play"
+					aria-pressed={playingThis && player.shuffle}
 					disabled={!tracks.length}
-					onclick={() => player.playQueue(tracks, -1, { shuffle: true, source })}
+					onclick={shufflePlay}
 				>
 					<Icon name="shuffle" size={18} />
 				</button>

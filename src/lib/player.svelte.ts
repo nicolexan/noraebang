@@ -88,6 +88,11 @@ class Player {
 		return this.source === source && this.current !== null;
 	}
 
+	/** Make sure shuffle is on: keeps the current song, shuffles what comes after it. */
+	shuffleOn() {
+		if (!this.shuffle) this.toggleShuffle();
+	}
+
 	/** Turn shuffle on/off without interrupting the current song. */
 	toggleShuffle() {
 		this.shuffle = !this.shuffle;
