@@ -96,9 +96,17 @@
 						onerror={() => (photoFailed = true)}
 					/>
 				{:else}
-					<!-- No Google photo: the noraebang dog stands in. -->
-					<img class="dog only-light" src="/img/dog-black.webp" alt="" width="640" height="537" />
-					<img class="dog only-dark" src="/img/dog-white.webp" alt="" width="640" height="573" />
+					<!-- No Google photo: a generic person silhouette. -->
+					<svg class="person" viewBox="0 0 36 36" aria-hidden="true">
+						<defs>
+							<clipPath id="avatar-clip"><circle cx="18" cy="18" r="18" /></clipPath>
+						</defs>
+						<g clip-path="url(#avatar-clip)">
+							<rect width="36" height="36" class="bg" />
+							<circle cx="18" cy="14" r="6.5" class="fg" />
+							<ellipse cx="18" cy="33.5" rx="12" ry="10" class="fg" />
+						</g>
+					</svg>
 				{/if}
 			</span>
 			<button class="icon-btn" aria-label="Sign out" title="Sign out" onclick={logout}>
@@ -181,10 +189,23 @@
 		height: 100%;
 		object-fit: cover;
 	}
-	.avatar img.dog {
-		width: 76%;
-		height: auto;
-		object-fit: contain;
+	.person {
+		width: 100%;
+		height: 100%;
+	}
+	.person .bg {
+		fill: #c9c9c7;
+	}
+	.person .fg {
+		fill: #f3f3f2;
+	}
+	@media (prefers-color-scheme: dark) {
+		.person .bg {
+			fill: #45464b;
+		}
+		.person .fg {
+			fill: #8e8f95;
+		}
 	}
 	.user .icon-btn {
 		width: 2.5rem;
