@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
+	import { albums } from '#lib/albums.svelte.ts';
 	import { isSignedIn, login, logout, profile, type Profile } from '#lib/auth.ts';
 	import { library } from '#lib/library.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
@@ -15,6 +16,7 @@
 
 	let ready = $state(false);
 	let me = $state<Profile | null>(null);
+	let photoFailed = $state(false);
 
 	onMount(() => {
 		if (!isSignedIn()) {
@@ -25,6 +27,7 @@
 		ready = true;
 		void library.load();
 		void playlists.load();
+		void albums.load();
 
 		// Coming back to the tab after a while: refresh lists (and their cover links) if stale.
 		const onVisible = () => {
@@ -36,13 +39,21 @@
 		return () => document.removeEventListener('visibilitychange', onVisible);
 	});
 
-	const section = $derived(
-		page.url.pathname.startsWith('/app/playlists')
-			? 'playlists'
-			: page.url.pathname.startsWith('/app/upload')
-				? 'upload'
-				: 'library'
-	);
+	const SECTIONS = [
+		{ id: 'library', href: '/app', label: 'Library' },
+		{ id: 'albums', href: '/app/albums', label: 'Albums' },
+		{ id: 'playlists', href: '/app/playlists', label: 'Playlists' }
+	] as const;
+
+	const section = $derived.by(() => {
+		const path = page.url.pathname;
+		if (path.startsWith('/app/albums')) return 'albums';
+		if (path.startsWith('/app/playlists')) return 'playlists';
+		if (path.startsWith('/app/upload')) return 'upload';
+		return 'library';
+	});
+
+	const showPhoto = $derived(!!me?.picture && !photoFailed);
 </script>
 
 <svelte:head>
@@ -56,10 +67,11 @@
 			<img class="only-dark" src="/img/wordmark-white.webp" alt="" width="720" height="321" />
 		</a>
 		<nav class="nav" aria-label="Sections">
-			<a class="chip" href="/app" aria-current={section === 'library' ? 'page' : undefined}>Library</a>
-			<a class="chip" href="/app/playlists" aria-current={section === 'playlists' ? 'page' : undefined}>
-				Playlists
-			</a>
+			{#each SECTIONS as s (s.id)}
+				<a class="chip" href={s.href} aria-current={section === s.id ? 'page' : undefined}>
+					{s.label}
+				</a>
+			{/each}
 			<a
 				class="chip upload"
 				href="/app/upload"
@@ -73,9 +85,22 @@
 			</a>
 		</nav>
 		<div class="user">
-			{#if me?.picture}
-				<img class="avatar" src={me.picture} alt="" referrerpolicy="no-referrer" width="36" height="36" />
-			{/if}
+			<span class="avatar" title={me?.name ?? me?.email}>
+				{#if showPhoto}
+					<img
+						src={me?.picture}
+						alt=""
+						referrerpolicy="no-referrer"
+						width="36"
+						height="36"
+						onerror={() => (photoFailed = true)}
+					/>
+				{:else}
+					<!-- No Google photo: the noraebang dog stands in. -->
+					<img class="dog only-light" src="/img/dog-black.webp" alt="" width="640" height="537" />
+					<img class="dog only-dark" src="/img/dog-white.webp" alt="" width="640" height="573" />
+				{/if}
+			</span>
 			<button class="icon-btn" aria-label="Sign out" title="Sign out" onclick={logout}>
 				<Icon name="logout" size={18} />
 			</button>
@@ -106,6 +131,10 @@
 		gap: 1rem;
 		padding-block: 1.25rem;
 	}
+	.brand img {
+		height: 40px;
+		width: auto;
+	}
 	.nav {
 		display: flex;
 		gap: 0.6rem;
@@ -132,33 +161,30 @@
 			opacity: 0.3;
 		}
 	}
-	@media (max-width: 640px) {
-		.chip.upload .label {
-			display: none;
-		}
-	}
-	@media (max-width: 520px) {
-		.brand img {
-			height: 32px;
-		}
-		.avatar {
-			display: none;
-		}
-	}
-	.brand img {
-		height: 40px;
-		width: auto;
-	}
 	.user {
 		display: flex;
 		align-items: center;
 		gap: 0.9rem;
 	}
 	.avatar {
+		display: grid;
+		place-items: center;
 		width: 36px;
 		height: 36px;
 		border-radius: 50%;
+		overflow: hidden;
+		background: var(--surface);
 		box-shadow: var(--raise-sm);
+	}
+	.avatar img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.avatar img.dog {
+		width: 76%;
+		height: auto;
+		object-fit: contain;
 	}
 	.user .icon-btn {
 		width: 2.5rem;
@@ -173,5 +199,24 @@
 		display: grid;
 		place-items: center;
 		color: var(--muted);
+	}
+
+	/* Phones: tabs get their own row under the logo. */
+	@media (max-width: 720px) {
+		.top {
+			flex-wrap: wrap;
+			row-gap: 0.9rem;
+		}
+		.nav {
+			order: 3;
+			width: 100%;
+			justify-content: center;
+		}
+		.chip.upload .label {
+			display: none;
+		}
+		.brand img {
+			height: 34px;
+		}
 	}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { albums } from '#lib/albums.svelte.ts';
 	import { formatTime } from '#lib/format.ts';
 	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
@@ -52,6 +53,28 @@
 	// The idle player bar's play/shuffle buttons start what's on screen.
 	$effect(() => player.setContext('library', visible));
 
+	/** Pinned playlists and albums together, in the order they were pinned. */
+	const pinned = $derived(
+		[
+			...playlists.pinned.map((p) => ({
+				key: `p:${p.id}`,
+				href: `/app/playlists/${p.id}`,
+				title: p.name,
+				subtitle: `Playlist · ${p.trackIds.length} songs`,
+				cover: p.coverUrl ?? firstArt(p.trackIds),
+				pinnedAt: p.pinnedAt ?? ''
+			})),
+			...albums.pinned.map(({ album, pinnedAt }) => ({
+				key: `a:${album.id}`,
+				href: `/app/albums/${album.id}`,
+				title: album.title,
+				subtitle: `Album · ${album.artist}`,
+				cover: album.artUrl,
+				pinnedAt
+			}))
+		].sort((a, b) => a.pinnedAt.localeCompare(b.pinnedAt))
+	);
+
 	const firstArt = (ids: string[]) =>
 		ids.map((id) => library.tracks.find((t) => t.id === id)?.artUrl).find(Boolean);
 </script>
@@ -76,18 +99,12 @@
 	</label>
 </section>
 
-{#if playlists.pinned.length}
+{#if pinned.length}
 	<section class="pinned" aria-labelledby="pinned-title">
 		<h2 id="pinned-title">Pinned</h2>
 		<div class="shelf">
-			{#each playlists.pinned as p (p.id)}
-				<Sleeve
-					size="sm"
-					href="/app/playlists/{p.id}"
-					title={p.name}
-					subtitle="{p.trackIds.length} songs"
-					cover={p.coverUrl ?? firstArt(p.trackIds)}
-				/>
+			{#each pinned as item (item.key)}
+				<Sleeve size="sm" href={item.href} title={item.title} subtitle={item.subtitle} cover={item.cover} />
 			{/each}
 		</div>
 	</section>

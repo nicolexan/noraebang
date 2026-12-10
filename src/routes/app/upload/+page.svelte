@@ -138,7 +138,6 @@
 	.sub {
 		color: var(--muted);
 		margin-top: 0.4rem;
-		max-width: 36rem;
 	}
 
 	.drop {
