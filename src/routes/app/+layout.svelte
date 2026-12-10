@@ -5,6 +5,7 @@
 	import { isSignedIn, login, logout, profile, type Profile } from '#lib/auth.ts';
 	import { library } from '#lib/library.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
+	import { uploads } from '#lib/uploads.svelte.ts';
 	import AddToPlaylist from '#lib/components/AddToPlaylist.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PlayerBar from '#lib/components/PlayerBar.svelte';
@@ -35,7 +36,13 @@
 		return () => document.removeEventListener('visibilitychange', onVisible);
 	});
 
-	const onPlaylists = $derived(page.url.pathname.startsWith('/app/playlists'));
+	const section = $derived(
+		page.url.pathname.startsWith('/app/playlists')
+			? 'playlists'
+			: page.url.pathname.startsWith('/app/upload')
+				? 'upload'
+				: 'library'
+	);
 </script>
 
 <svelte:head>
@@ -49,8 +56,21 @@
 			<img class="only-dark" src="/img/wordmark-white.webp" alt="" width="720" height="321" />
 		</a>
 		<nav class="nav" aria-label="Sections">
-			<a class="chip" href="/app" aria-current={onPlaylists ? undefined : 'page'}>Library</a>
-			<a class="chip" href="/app/playlists" aria-current={onPlaylists ? 'page' : undefined}>Playlists</a>
+			<a class="chip" href="/app" aria-current={section === 'library' ? 'page' : undefined}>Library</a>
+			<a class="chip" href="/app/playlists" aria-current={section === 'playlists' ? 'page' : undefined}>
+				Playlists
+			</a>
+			<a
+				class="chip upload"
+				href="/app/upload"
+				aria-label="Upload"
+				title="Upload"
+				aria-current={section === 'upload' ? 'page' : undefined}
+			>
+				<Icon name="upload" size={16} />
+				<span class="label">Upload</span>
+				{#if uploads.active}<span class="dot" aria-hidden="true"></span>{/if}
+			</a>
 		</nav>
 		<div class="user">
 			{#if me?.picture}
@@ -89,6 +109,33 @@
 	.nav {
 		display: flex;
 		gap: 0.6rem;
+	}
+	.chip.upload {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	/* Pulsing dot while uploads are in progress (visible from any page). */
+	.dot {
+		position: absolute;
+		top: 2px;
+		right: 2px;
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--accent);
+		animation: blink 1.2s ease-in-out infinite;
+	}
+	@keyframes blink {
+		50% {
+			opacity: 0.3;
+		}
+	}
+	@media (max-width: 640px) {
+		.chip.upload .label {
+			display: none;
+		}
 	}
 	@media (max-width: 520px) {
 		.brand img {

@@ -105,7 +105,8 @@
 {:else if library.tracks.length === 0}
 	<div class="state empty neu">
 		<h2>No songs yet</h2>
-		<p>Upload MP3s to your folder in the library bucket and they'll appear here in a few seconds.</p>
+		<p>Upload some MP3s and they'll appear here in a few seconds.</p>
+		<a class="btn" href="/app/upload"><Icon name="upload" size={18} /> Upload music</a>
 	</div>
 {:else}
 	<div class="toolbar">

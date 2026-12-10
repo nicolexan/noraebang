@@ -21,7 +21,8 @@
 		| 'edit'
 		| 'trash'
 		| 'image'
-		| 'check';
+		| 'check'
+		| 'upload';
 </script>
 
 <script lang="ts">
@@ -85,5 +86,7 @@
 		<path d="m21 16-5-5-9 9" />
 	{:else if name === 'check'}
 		<path d="m5 12 5 5 9-10" />
+	{:else if name === 'upload'}
+		<path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
 	{/if}
 </svg>
