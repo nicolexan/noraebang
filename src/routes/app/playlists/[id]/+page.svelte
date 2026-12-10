@@ -21,6 +21,16 @@
 	const total = $derived(formatTime(tracks.reduce((s, t) => s + (t.durationSec ?? 0), 0)));
 	const cover = $derived(playlist?.coverUrl ?? tracks.find((t) => t.artUrl)?.artUrl);
 
+	const source = $derived(`playlist:${playlist?.id}`);
+	const playingThis = $derived(player.isPlayingFrom(source));
+	$effect(() => player.setContext(source, tracks));
+
+	/** Big button: pause/resume while this playlist is playing, otherwise start it. */
+	function playOrPause() {
+		if (playingThis) player.toggle();
+		else player.playQueue(tracks, 0, { shuffle: false, source });
+	}
+
 	let editing = $state(false);
 	let uploading = $state(false);
 	let fileInput = $state<HTMLInputElement>();
@@ -113,18 +123,18 @@
 			<div class="actions">
 				<button
 					class="icon-btn big"
-					aria-label="Play"
+					aria-label={playingThis && player.playing ? 'Pause' : 'Play'}
 					disabled={!tracks.length}
-					onclick={() => player.playQueue(tracks, 0, { shuffle: false })}
+					onclick={playOrPause}
 				>
-					<Icon name="play" />
+					<Icon name={playingThis && player.playing ? 'pause' : 'play'} />
 				</button>
 				<button
 					class="icon-btn"
 					aria-label="Shuffle play"
 					title="Shuffle play"
 					disabled={!tracks.length}
-					onclick={() => player.playQueue(tracks, -1, { shuffle: true })}
+					onclick={() => player.playQueue(tracks, -1, { shuffle: true, source })}
 				>
 					<Icon name="shuffle" size={18} />
 				</button>
@@ -154,7 +164,7 @@
 			<a class="btn" href="/app">Go to Library</a>
 		</div>
 	{:else}
-		<TrackList {tracks} onplay={(i) => player.playQueue(tracks, i)}>
+		<TrackList {tracks} onplay={(i) => player.playQueue(tracks, i, { source })}>
 			{#snippet action(track)}
 				<button
 					class="icon-btn"

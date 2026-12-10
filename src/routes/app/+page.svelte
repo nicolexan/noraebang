@@ -49,6 +49,9 @@
 		formatTime(library.tracks.reduce((sum, t) => sum + (t.durationSec ?? 0), 0))
 	);
 
+	// The idle player bar's play/shuffle buttons start what's on screen.
+	$effect(() => player.setContext('library', visible));
+
 	const firstArt = (ids: string[]) =>
 		ids.map((id) => library.tracks.find((t) => t.id === id)?.artUrl).find(Boolean);
 </script>
@@ -67,19 +70,10 @@
 			</p>
 		{/if}
 	</div>
-	<div class="head-actions">
-		<button
-			class="btn"
-			disabled={!visible.length}
-			onclick={() => player.playQueue(visible, -1, { shuffle: true })}
-		>
-			<Icon name="shuffle" size={18} /> Shuffle
-		</button>
-		<label class="search">
-			<Icon name="search" size={18} />
-			<input type="search" placeholder="Search songs, artists, albums" bind:value={query} />
-		</label>
-	</div>
+	<label class="search">
+		<Icon name="search" size={18} />
+		<input type="search" placeholder="Search songs, artists, albums" bind:value={query} />
+	</label>
 </section>
 
 {#if playlists.pinned.length}
@@ -138,7 +132,7 @@
 	{#if visible.length === 0}
 		<p class="state">No songs match{query ? ` "${query}"` : ''}{genre ? ` in ${genre}` : ''}.</p>
 	{:else}
-		<TrackList tracks={visible} onplay={(i) => player.playQueue(visible, i)}>
+		<TrackList tracks={visible} onplay={(i) => player.playQueue(visible, i, { source: 'library' })}>
 			{#snippet action(track)}
 				<button
 					class="icon-btn"
@@ -171,16 +165,6 @@
 	.sub {
 		color: var(--muted);
 		margin-top: 0.25rem;
-	}
-	.head-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem;
-		align-items: center;
-	}
-	.btn:disabled {
-		opacity: 0.5;
-		cursor: default;
 	}
 	.search {
 		display: flex;
@@ -242,7 +226,7 @@
 	}
 	.sort select {
 		width: auto;
-		padding: 0.55rem 0.9rem;
+		padding: 0.55rem 2.4rem 0.55rem 1rem;
 		font-size: 0.9rem;
 		border-radius: 999px;
 	}

@@ -170,6 +170,22 @@ select:focus-visible {
 textarea {
 	resize: vertical;
 }
+/* Custom chevron (drawn with gradients so it follows the theme colours). */
+select {
+	appearance: none;
+	padding-right: 2.6rem;
+	cursor: pointer;
+	background-image:
+		linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+		linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+	background-position:
+		right 1.35rem center,
+		right 1rem center;
+	background-size:
+		0.35rem 0.35rem,
+		0.35rem 0.35rem;
+	background-repeat: no-repeat;
+}
 .field {
 	display: grid;
 	gap: 0.4rem;

@@ -34,6 +34,11 @@ class Player {
 	duration = $state(0);
 	error = $state<string | null>(null);
 
+	/** Where the queue came from, e.g. "library" or "playlist:<id>". */
+	source = $state<string | null>(null);
+	/** The list on screen right now: what the bar's play/shuffle buttons start when idle. */
+	context = $state.raw<{ source: string; tracks: Track[] }>({ source: 'library', tracks: [] });
+
 	current = $derived<Track | null>(this.queue[this.index] ?? null);
 	hasNext = $derived(this.index < this.queue.length - 1);
 
@@ -48,9 +53,14 @@ class Player {
 	 * Replace the queue with `tracks` and start playing. With shuffle on, the chosen song
 	 * plays first and the rest follow in random order; startIndex -1 means "any song".
 	 */
-	playQueue(tracks: Track[], startIndex = 0, opts: { shuffle?: boolean } = {}) {
+	playQueue(
+		tracks: Track[],
+		startIndex = 0,
+		opts: { shuffle?: boolean; source?: string } = {}
+	) {
 		if (!tracks.length) return;
 		if (opts.shuffle !== undefined) this.shuffle = opts.shuffle;
+		this.source = opts.source ?? null;
 		this.#original = [...tracks];
 		if (this.shuffle) {
 			const first = tracks[startIndex] ?? tracks[Math.floor(Math.random() * tracks.length)];
@@ -60,6 +70,22 @@ class Player {
 			this.queue = [...tracks];
 			void this.#load(Math.max(0, startIndex), true);
 		}
+	}
+
+	/** Pages call this with the list they show, so the idle player bar can start it. */
+	setContext(source: string, tracks: Track[]) {
+		this.context = { source, tracks };
+	}
+
+	/** Start the on-screen list from the top (or shuffled). */
+	playContext(shuffle: boolean) {
+		const { source, tracks } = this.context;
+		this.playQueue(tracks, shuffle ? -1 : 0, { shuffle, source });
+	}
+
+	/** True while `source` is the list being played. */
+	isPlayingFrom(source: string) {
+		return this.source === source && this.current !== null;
 	}
 
 	/** Turn shuffle on/off without interrupting the current song. */

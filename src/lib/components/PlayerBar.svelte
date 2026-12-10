@@ -9,73 +9,80 @@
 	const shown = $derived(scrubbing ?? player.currentTime);
 	const max = $derived(player.duration || player.current?.durationSec || 0);
 	const pct = $derived(max ? Math.min(100, (shown / max) * 100) : 0);
+
+	const t = $derived(player.current);
+	const idle = $derived(t === null);
+	// When idle, play/shuffle start whatever list is on screen (library view or playlist).
+	const canStart = $derived(player.context.tracks.length > 0);
 </script>
 
-{#if player.current}
-	{@const t = player.current}
-	<section class="bar neu" aria-label="Player">
-		<div class="now">
-			<Cover src={t.artUrl} size={52} />
-			<div class="meta">
-				<p class="title">{t.title}</p>
+<section class="bar neu" class:idle aria-label="Player">
+	<div class="now">
+		<Cover src={t?.artUrl} size={52} />
+		<div class="meta">
+			<p class="title">{t?.title ?? 'Nothing playing'}</p>
+			{#if t}
 				<p class="artist">{player.error ?? t.artist}</p>
-			</div>
+			{/if}
+		</div>
+	</div>
+
+	<div class="center">
+		<div class="controls">
+			<button
+				class="icon-btn small"
+				aria-label="Shuffle"
+				title={idle ? 'Shuffle play' : player.shuffle ? 'Shuffle on' : 'Shuffle off'}
+				aria-pressed={!idle && player.shuffle}
+				disabled={idle && !canStart}
+				onclick={() => (idle ? player.playContext(true) : player.toggleShuffle())}
+			>
+				<Icon name="shuffle" size={16} />
+			</button>
+			<button class="icon-btn prev" aria-label="Previous" disabled={idle} onclick={() => player.prev()}>
+				<Icon name="prev" size={18} />
+			</button>
+			<button
+				class="icon-btn play"
+				class:busy={player.buffering}
+				aria-label={player.playing ? 'Pause' : 'Play'}
+				disabled={idle && !canStart}
+				onclick={() => (idle ? player.playContext(false) : player.toggle())}
+			>
+				<Icon name={player.playing ? 'pause' : 'play'} />
+			</button>
+			<button
+				class="icon-btn"
+				aria-label="Next"
+				disabled={!player.hasNext}
+				onclick={() => player.next()}
+			>
+				<Icon name="next" size={18} />
+			</button>
 		</div>
 
-		<div class="center">
-			<div class="controls">
-				<button
-					class="icon-btn small"
-					aria-label="Shuffle"
-					title={player.shuffle ? 'Shuffle on' : 'Shuffle off'}
-					aria-pressed={player.shuffle}
-					onclick={() => player.toggleShuffle()}
-				>
-					<Icon name="shuffle" size={16} />
-				</button>
-				<button class="icon-btn prev" aria-label="Previous" onclick={() => player.prev()}>
-					<Icon name="prev" size={18} />
-				</button>
-				<button
-					class="icon-btn play"
-					class:busy={player.buffering}
-					aria-label={player.playing ? 'Pause' : 'Play'}
-					onclick={() => player.toggle()}
-				>
-					<Icon name={player.playing ? 'pause' : 'play'} />
-				</button>
-				<button
-					class="icon-btn"
-					aria-label="Next"
-					disabled={!player.hasNext}
-					onclick={() => player.next()}
-				>
-					<Icon name="next" size={18} />
-				</button>
-			</div>
-
-			<div class="seek">
-				<span class="time">{formatTime(shown)}</span>
-				<input
-					type="range"
-					min="0"
-					max={max || 1}
-					step="1"
-					value={shown}
-					style:--pct="{pct}%"
-					aria-label="Seek"
-					aria-valuetext="{formatTime(shown)} of {formatTime(max)}"
-					oninput={(e) => (scrubbing = e.currentTarget.valueAsNumber)}
-					onchange={(e) => {
-						player.seek(e.currentTarget.valueAsNumber);
-						scrubbing = null;
-					}}
-				/>
-				<span class="time">-{formatTime(Math.max(0, max - shown))}</span>
-			</div>
+		<div class="seek">
+			<span class="time">{formatTime(shown)}</span>
+			<input
+				type="range"
+				min="0"
+				max={max || 1}
+				step="1"
+				value={shown}
+				disabled={idle}
+				style:--pct="{pct}%"
+				aria-label="Seek"
+				aria-valuetext="{formatTime(shown)} of {formatTime(max)}"
+				oninput={(e) => (scrubbing = e.currentTarget.valueAsNumber)}
+				onchange={(e) => {
+					player.seek(e.currentTarget.valueAsNumber);
+					scrubbing = null;
+				}}
+			/>
+			<span class="time">-{formatTime(Math.max(0, max - shown))}</span>
 		</div>
-	</section>
-{/if}
+	</div>
+</section>
 
 <style>
 	.bar {
@@ -143,6 +150,13 @@
 	.icon-btn:disabled {
 		opacity: 0.4;
 		cursor: default;
+	}
+	input[type='range']:disabled {
+		cursor: default;
+		opacity: 0.4;
+	}
+	.idle .title {
+		color: var(--muted);
 	}
 	.busy {
 		animation: pulse 1.2s ease-in-out infinite;
