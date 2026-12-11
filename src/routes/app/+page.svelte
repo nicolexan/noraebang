@@ -7,6 +7,7 @@
 	import type { Track } from '#lib/types.ts';
 	import { picker } from '#lib/ui.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import SearchField from '#lib/components/SearchField.svelte';
 	import Sleeve from '#lib/components/Sleeve.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
 
@@ -93,20 +94,13 @@
 			</p>
 		{/if}
 	</div>
-	<label class="search">
-		<Icon name="search" size={18} />
-		<input type="search" placeholder="Search songs, artists, albums" bind:value={query} />
-	</label>
 </section>
 
 {#if pinned.length}
-	<section class="pinned" aria-labelledby="pinned-title">
-		<h2 id="pinned-title">Pinned</h2>
-		<div class="shelf">
-			{#each pinned as item (item.key)}
-				<Sleeve size="sm" href={item.href} title={item.title} subtitle={item.subtitle} cover={item.cover} />
-			{/each}
-		</div>
+	<section class="pinned" aria-label="Pinned playlists and albums">
+		{#each pinned as item (item.key)}
+			<Sleeve href={item.href} title={item.title} subtitle={item.subtitle} cover={item.cover} pinned />
+		{/each}
 	</section>
 {/if}
 
@@ -139,12 +133,15 @@
 				</button>
 			{/each}
 		</div>
-		<label class="sort">
-			<span class="visually-hidden">Sort by</span>
-			<select bind:value={sort}>
-				{#each SORTS as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
-			</select>
-		</label>
+		<div class="tools">
+			<SearchField placeholder="Search songs, artists, albums" bind:value={query} />
+			<label class="sort">
+				<span class="visually-hidden">Sort by</span>
+				<select bind:value={sort}>
+					{#each SORTS as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
+				</select>
+			</label>
+		</div>
 	</div>
 
 	{#if visible.length === 0}
@@ -167,58 +164,22 @@
 
 <style>
 	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		justify-content: space-between;
-		gap: 1.25rem;
 		padding-block: 1rem 1.5rem;
 	}
 	h1 {
 		font-size: clamp(2.2rem, 5vw, 3rem);
 	}
-	h2 {
-		font-size: 1.6rem;
-	}
 	.sub {
 		color: var(--muted);
 		margin-top: 0.25rem;
 	}
-	.search {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		width: min(320px, 100%);
-		padding: 0.7rem 1.1rem;
-		border-radius: 999px;
-		box-shadow: var(--inset);
-		color: var(--muted);
-	}
-	.search input {
-		flex: 1;
-		min-width: 0;
-		padding: 0;
-		box-shadow: none;
-		background: none;
-		outline: none;
-	}
-	.search:focus-within {
-		outline: 2px solid var(--accent);
-		outline-offset: 3px;
-	}
 
+	/* Same card size and grid as the Playlists page. */
 	.pinned {
 		display: grid;
-		gap: 1rem;
-		margin-bottom: 2rem;
-	}
-	.shelf {
-		display: flex;
-		gap: 1.5rem;
-		overflow-x: auto;
-		padding: 0.75rem 0.5rem 1rem;
-		margin-inline: -0.5rem;
-		scrollbar-width: thin;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: 2rem 1.5rem;
+		margin-bottom: 2.5rem;
 	}
 
 	.toolbar {
@@ -227,6 +188,7 @@
 		gap: 1rem;
 		margin-bottom: 1.25rem;
 	}
+	/* One scrollable line of genre chips; faded at the edge so overflow is obvious. */
 	.genres {
 		flex: 1;
 		min-width: 0;
@@ -236,6 +198,19 @@
 		padding: 0.5rem 0.5rem 0.75rem;
 		margin: -0.5rem -0.5rem -0.75rem;
 		scrollbar-width: thin;
+		mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+	}
+	.genres .chip {
+		flex: none;
+	}
+	.genres .chip:last-child {
+		margin-right: 1.5rem;
+	}
+	.tools {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		flex: none;
 	}
 	.chip .n {
 		margin-left: 0.25rem;
@@ -274,13 +249,23 @@
 		font-size: 1.8rem;
 	}
 
-	@media (max-width: 600px) {
+	@media (max-width: 520px) {
+		.pinned {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.pinned :global(.sleeve) {
+			--w: calc((100vw - 4rem) / 2 / 1.28);
+		}
+	}
+	/* Narrow screens: search + sort on top, genre chips scroll underneath. */
+	@media (max-width: 760px) {
 		.toolbar {
-			flex-direction: column;
+			flex-direction: column-reverse;
 			align-items: stretch;
 		}
-		.sort select {
-			width: 100%;
+		.tools :global(.search) {
+			flex: 1;
+			width: auto;
 		}
 	}
 </style>

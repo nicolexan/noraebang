@@ -2,6 +2,7 @@
 	import { albums, type Album } from '#lib/albums.svelte.ts';
 	import { library } from '#lib/library.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import SearchField from '#lib/components/SearchField.svelte';
 	import Sleeve from '#lib/components/Sleeve.svelte';
 
 	type SortKey = 'artist' | 'title' | 'added' | 'year';
@@ -39,10 +40,7 @@
 		{/if}
 	</div>
 	<div class="tools">
-		<label class="search">
-			<Icon name="search" size={18} />
-			<input type="search" placeholder="Search albums or artists" bind:value={query} />
-		</label>
+		<SearchField placeholder="Search albums or artists" bind:value={query} />
 		<label>
 			<span class="visually-hidden">Sort by</span>
 			<select bind:value={sort}>
@@ -92,33 +90,13 @@
 		color: var(--muted);
 		margin-top: 0.25rem;
 	}
+	/* Search and sort sit side by side (same as the Library toolbar). */
 	.tools {
 		display: flex;
-		flex-wrap: wrap;
 		gap: 0.9rem;
 		align-items: center;
-	}
-	.search {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		width: min(280px, 100%);
-		padding: 0.6rem 1.1rem;
-		border-radius: 999px;
-		box-shadow: var(--inset);
-		color: var(--muted);
-	}
-	.search input {
-		flex: 1;
-		min-width: 0;
-		padding: 0;
-		box-shadow: none;
-		background: none;
-		outline: none;
-	}
-	.search:focus-within {
-		outline: 2px solid var(--accent);
-		outline-offset: 3px;
+		flex: none;
+		max-width: 100%;
 	}
 	select {
 		width: auto;
@@ -146,8 +124,14 @@
 		.grid :global(.sleeve) {
 			--w: calc((100vw - 4rem) / 2 / 1.28);
 		}
-		.search {
+	}
+	@media (max-width: 760px) {
+		.tools {
 			width: 100%;
+		}
+		.tools :global(.search) {
+			flex: 1;
+			width: auto;
 		}
 	}
 	.state {

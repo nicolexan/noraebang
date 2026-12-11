@@ -11,7 +11,7 @@
 	const firstArt = (ids: string[]) =>
 		ids.map((id) => library.tracks.find((t) => t.id === id)?.artUrl).find(Boolean);
 
-	const unpinned = $derived(playlists.all.filter((p) => !p.pinned));
+	const ordered = $derived([...playlists.pinned, ...playlists.all.filter((p) => !p.pinned)]);
 </script>
 
 <svelte:head>
@@ -43,38 +43,18 @@
 		</button>
 	</div>
 {:else}
-	{#if playlists.pinned.length}
-		<section aria-labelledby="pinned-title">
-			<h2 id="pinned-title">Pinned</h2>
-			<div class="grid">
-				{#each playlists.pinned as p (p.id)}
-					<Sleeve
-						href="/app/playlists/{p.id}"
-						title={p.name}
-						subtitle="{p.trackIds.length} songs"
-						cover={p.coverUrl ?? firstArt(p.trackIds)}
-						pinned
-					/>
-				{/each}
-			</div>
-		</section>
-	{/if}
-
-	{#if unpinned.length}
-		<section aria-labelledby="all-title">
-			{#if playlists.pinned.length}<h2 id="all-title">All playlists</h2>{/if}
-			<div class="grid">
-				{#each unpinned as p (p.id)}
-					<Sleeve
-						href="/app/playlists/{p.id}"
-						title={p.name}
-						subtitle="{p.trackIds.length} songs"
-						cover={p.coverUrl ?? firstArt(p.trackIds)}
-					/>
-				{/each}
-			</div>
-		</section>
-	{/if}
+	<!-- Pinned playlists first (marked by their pin badge), then the rest. -->
+	<div class="grid">
+		{#each ordered as p (p.id)}
+			<Sleeve
+				href="/app/playlists/{p.id}"
+				title={p.name}
+				subtitle="{p.trackIds.length} songs"
+				cover={p.coverUrl ?? firstArt(p.trackIds)}
+				pinned={p.pinned}
+			/>
+		{/each}
+	</div>
 {/if}
 
 <PlaylistForm
@@ -99,13 +79,6 @@
 	}
 	h1 {
 		font-size: clamp(2.2rem, 5vw, 3rem);
-	}
-	h2 {
-		font-size: 1.6rem;
-		margin-bottom: 1.25rem;
-	}
-	section + section {
-		margin-top: 2.5rem;
 	}
 	.grid {
 		display: grid;
