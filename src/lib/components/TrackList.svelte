@@ -5,6 +5,7 @@
 	import type { Track } from '#lib/types.ts';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
+	import Marquee from './Marquee.svelte';
 
 	let {
 		tracks,
@@ -26,6 +27,9 @@
 	// rows it passes slide out of the way; nothing is saved until the row is dropped.
 	const EDGE = 90; // px from the top/bottom of the window where dragging auto-scrolls
 	const PLAYER_BAR = 110; // the fixed player bar covers the bottom of the window
+
+	// Long titles scroll while their row is hovered.
+	let hoveredId = $state<string | null>(null);
 
 	let drag = $state<{ from: number; to: number; dy: number; size: number } | null>(null);
 	let list = $state<HTMLOListElement>();
@@ -121,6 +125,8 @@
 			class:dragging={drag?.from === i}
 			bind:this={rows[i]}
 			style:transform={drag ? `translateY(${offset(i)}px)` : undefined}
+			onmouseenter={() => (hoveredId = track.id)}
+			onmouseleave={() => (hoveredId = null)}
 		>
 			{#if onreorder}
 				<button
@@ -147,7 +153,7 @@
 					{/if}
 				</span>
 				<span class="main">
-					<span class="title">{track.title}</span>
+					<span class="title"><Marquee text={track.title} hovering={hoveredId === track.id && !drag} /></span>
 					<span class="artist">{track.artist}</span>
 				</span>
 				<span class="album">{track.album}</span>

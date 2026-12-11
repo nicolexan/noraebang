@@ -1,20 +1,31 @@
 <script lang="ts">
-	// One line of text that scrolls sideways when it's too long to fit.
-	//  auto = true  (the song playing now): scrolls on its own; hovering pauses it.
-	//  auto = false (everything else): shows "…" until hovered, then scrolls while hovered.
-	let { text, auto = false }: { text: string; auto?: boolean } = $props();
+	// One line of text that loops sideways (title · gap · title …) when it's too long to fit.
+	//  auto = true  (the song playing now): loops on its own, resting briefly each lap;
+	//               hovering pauses it.
+	//  auto = false (everything else): shows "…" until hovered, then loops while hovered.
+	// `hovering` lets a parent (e.g. a whole queue row) decide what counts as hovering;
+	// if it isn't given, hovering the text itself counts.
+	let {
+		text,
+		auto = false,
+		hovering = undefined
+	}: { text: string; auto?: boolean; hovering?: boolean } = $props();
 
-	const SPEED = 64; // px per second
-	const PAUSE = 1.4; // seconds to rest at each end
-	const END_PAD = 16; // scroll a little past the last letter so the edge fade / buttons don't cover it
+	const AUTO_SPEED = 32; // px per second, playing song
+	const HOVER_SPEED = 32; // px per second, hovered titles
+	const PAUSE = 1.4; // seconds the playing song rests at the start of each lap
+	const GAP = 40; // px between the end of the title and its repeat
 
 	let box = $state<HTMLSpanElement>();
-	let distance = $state(0);
-	let hovered = $state(false);
+	let first = $state<HTMLSpanElement>();
+	let textWidth = $state(0);
+	let boxWidth = $state(0);
+	let ownHover = $state(false);
 
 	function measure() {
-		if (!box) return;
-		distance = Math.max(0, Math.ceil(box.scrollWidth - box.clientWidth));
+		if (!box || !first) return;
+		textWidth = first.getBoundingClientRect().width;
+		boxWidth = box.clientWidth;
 	}
 
 	$effect(() => {
@@ -26,30 +37,30 @@
 		return () => ro.disconnect();
 	});
 
-	const fits = $derived(distance <= 1);
+	const hovered = $derived(hovering ?? ownHover);
+	const fits = $derived(textWidth <= boxWidth + 1);
 	const moving = $derived(!fits && (auto || hovered));
 	const paused = $derived(auto && hovered);
-	const shift = $derived(distance + END_PAD);
-	// One direction; the animation alternates. Auto (playing song) rests for 12% at each end, so
-	// the moving part is 76% of the duration. Hover starts moving straight away and only rests
-	// at the far end (20%), so the moving part is 80%.
-	const duration = $derived(
-		auto ? Math.max(shift / SPEED / 0.76, PAUSE / 0.24) : shift / SPEED / 0.8
-	);
+	const lap = $derived(textWidth + GAP); // one full loop: the repeat lands where the title began
+	// Auto rests for the first 15% of each lap, so the moving part is 85% of the duration.
+	const duration = $derived(auto ? Math.max(lap / AUTO_SPEED / 0.85, PAUSE / 0.15) : lap / HOVER_SPEED);
 </script>
 
 <span
 	class="marquee"
 	class:moving
 	class:paused
-	class:hover-mode={!auto}
+	class:auto
 	title={fits ? undefined : text}
 	bind:this={box}
-	onmouseenter={() => (hovered = true)}
-	onmouseleave={() => (hovered = false)}
+	onmouseenter={() => (ownHover = true)}
+	onmouseleave={() => (ownHover = false)}
 	role="presentation"
 >
-	<span class="inner" style:--shift="-{shift}px" style:--dur="{duration}s">{text}</span>
+	<span class="track" style:--lap="-{lap}px" style:--dur="{duration}s" style:--gap="{GAP}px">
+		<span class="copy" bind:this={first}>{text}</span>
+		{#if moving}<span class="copy repeat" aria-hidden="true">{text}</span>{/if}
+	</span>
 </span>
 
 <style>
@@ -60,43 +71,44 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
-	.inner {
+	.track,
+	.copy {
 		display: inline;
 	}
-	/* While scrolling: no "…", a soft fade on the right edge, slide to the end and back. */
+	/* While looping: no "…", a soft fade on the right edge, the title followed by a repeat. */
 	.moving {
 		text-overflow: clip;
 		mask-image: linear-gradient(to right, #000 calc(100% - 1rem), transparent);
 	}
-	.moving .inner {
+	.moving .track {
+		display: inline-flex;
+		gap: var(--gap);
+		animation: loop var(--dur) linear infinite;
+	}
+	.moving .copy {
 		display: inline-block;
-		animation: slide var(--dur) ease-in-out infinite alternate;
+		flex: none;
 	}
-	/* Hovered titles start moving immediately (no rest at the start). */
-	.hover-mode.moving .inner {
-		animation-name: slide-now;
-		animation-timing-function: ease-out;
+	/* The playing song rests briefly at the start of each lap, then glides round. */
+	.moving.auto .track {
+		animation-name: loop-rest;
+		animation-timing-function: ease-in-out;
 	}
-	.paused .inner {
+	.paused .track {
 		animation-play-state: paused;
 	}
-	@keyframes slide-now {
-		0% {
-			translate: 0;
-		}
-		80%,
-		100% {
-			translate: var(--shift);
+	@keyframes loop {
+		to {
+			translate: var(--lap);
 		}
 	}
-	@keyframes slide {
+	@keyframes loop-rest {
 		0%,
-		12% {
+		15% {
 			translate: 0;
 		}
-		88%,
 		100% {
-			translate: var(--shift);
+			translate: var(--lap);
 		}
 	}
 </style>

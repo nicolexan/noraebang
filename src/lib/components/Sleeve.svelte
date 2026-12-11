@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A record sleeve with the vinyl peeking out (after the album-carousel inspiration).
 	import Icon from './Icon.svelte';
+	import Marquee from './Marquee.svelte';
 	import Vinyl from './Vinyl.svelte';
 
 	let {
@@ -20,13 +21,19 @@
 	} = $props();
 
 	let failed = $state(false);
+	let hovered = $state(false); // a long name scrolls while the card is hovered
 	$effect(() => {
 		void cover;
 		failed = false;
 	});
 </script>
 
-<a class="sleeve {size}" {href}>
+<a
+	class="sleeve {size}"
+	{href}
+	onmouseenter={() => (hovered = true)}
+	onmouseleave={() => (hovered = false)}
+>
 	<span class="record-wrap">
 		<span class="vinyl"><Vinyl art={cover} /></span>
 		<span class="cover">
@@ -41,7 +48,7 @@
 		{/if}
 	</span>
 	<span class="text">
-		<span class="title">{title}</span>
+		<span class="title"><Marquee text={title} hovering={hovered} /></span>
 		{#if subtitle}<span class="subtitle">{subtitle}</span>{/if}
 	</span>
 </a>

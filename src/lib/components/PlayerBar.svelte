@@ -10,6 +10,7 @@
 
 	const t = $derived(player.current);
 	const idle = $derived(t === null);
+	let nowHovered = $state(false); // hovering the song area pauses its scrolling title
 
 	// Let other fixed panels (the queue) know how tall the bar is, so they can sit above it.
 	let height = $state(0);
@@ -30,10 +31,14 @@
 		disabled={idle}
 		title={idle ? undefined : 'Open Now Playing'}
 		onclick={() => (views.nowPlaying = true)}
+		onmouseenter={() => (nowHovered = true)}
+		onmouseleave={() => (nowHovered = false)}
 	>
 		<Cover src={t?.artUrl} size={52} />
 		<span class="meta">
-			<span class="title"><Marquee text={t?.title ?? 'Nothing playing'} auto={!!t} /></span>
+			<span class="title">
+				<Marquee text={t?.title ?? 'Nothing playing'} auto={!!t} hovering={nowHovered} />
+			</span>
 			{#if t}
 				<span class="artist">{player.error ?? t.artist}</span>
 			{/if}

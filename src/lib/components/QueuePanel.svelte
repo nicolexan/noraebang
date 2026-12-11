@@ -14,6 +14,9 @@
 	const from = $derived(describeSource(player.source));
 	const upcoming = $derived(player.queue.slice(player.index + 1));
 	const shown = $derived(upcoming.slice(0, SHOW_MAX));
+
+	// Hovering anywhere on a row (not just its title) scrolls / pauses that row's title.
+	let hoveredRow = $state<string | null>(null);
 </script>
 
 {#if views.queue}
@@ -33,10 +36,17 @@
 		<div class="scroll">
 			{#if player.current}
 				<h3>Now playing</h3>
-				<div class="row current">
+				<div
+					class="row current"
+					role="presentation"
+					onmouseenter={() => (hoveredRow = 'current')}
+					onmouseleave={() => (hoveredRow = null)}
+				>
 					<Cover src={player.current.artUrl} size={44} />
 					<span class="text">
-						<span class="title"><Marquee text={player.current.title} auto /></span>
+						<span class="title">
+							<Marquee text={player.current.title} auto hovering={hoveredRow === 'current'} />
+						</span>
 						<span class="artist">{player.current.artist}</span>
 					</span>
 				</div>
@@ -51,11 +61,15 @@
 				{:else}
 					<ol>
 						{#each shown as track, i (track.id)}
-							<li class="row">
+							<li
+								class="row"
+								onmouseenter={() => (hoveredRow = track.id)}
+								onmouseleave={() => (hoveredRow = null)}
+							>
 								<button class="play" onclick={() => player.playAt(player.index + 1 + i)} title="Play now">
 									<Cover src={track.artUrl} size={44} />
 									<span class="text">
-										<span class="title"><Marquee text={track.title} /></span>
+										<span class="title"><Marquee text={track.title} hovering={hoveredRow === track.id} /></span>
 										<span class="artist">{track.artist}</span>
 									</span>
 									<span class="dur">{formatTime(track.durationSec)}</span>
