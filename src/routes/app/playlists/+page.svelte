@@ -15,9 +15,16 @@
 	const firstArt = (ids: string[]) =>
 		ids.map((id) => library.tracks.find((t) => t.id === id)?.artUrl).find(Boolean);
 
+	// Pinned playlists first, then the rest; each group in the order you dragged them into.
+	const base = $derived([
+		...playlists.all.filter((p) => p.pinned),
+		...playlists.all.filter((p) => !p.pinned)
+	]);
+
 	// ------------------------------------------------------------ drag to arrange
 	// Mouse: press and drag. Touch: press and hold, then drag (a quick swipe still scrolls).
 	// The other cards slide out of the way as you go; the order is saved when you let go.
+	// A card stays within its group (pinned or not).
 	const HOLD_MS = 380; // touch: how long to hold before the card lifts
 	const SLOP = 8; // px a pointer can wander before it counts as a move (or, on touch, a scroll)
 	const EDGE = 80; // px from the top/bottom of the window where dragging scrolls the page
@@ -25,7 +32,9 @@
 	type Drag = {
 		id: string;
 		pointerId: number;
-		from: number; // index in playlists.all when the drag started
+		from: number; // index in the grid when the drag started
+		min: number; // the slots its group (pinned / not pinned) occupies
+		max: number;
 		grabX: number; // where on the card it was grabbed
 		grabY: number;
 		x: number; // pointer, in viewport coordinates
@@ -41,8 +50,8 @@
 	let frame = 0;
 
 	const shown = $derived.by((): Playlist[] => {
-		if (!drag) return playlists.all;
-		const byId = new Map(playlists.all.map((p) => [p.id, p]));
+		if (!drag) return base;
+		const byId = new Map(base.map((p) => [p.id, p]));
 		return preview.map((id) => byId.get(id)).filter((p): p is Playlist => !!p);
 	});
 
@@ -100,12 +109,14 @@
 		if (!pending || !grid) return;
 		const { id, pointerId } = pending;
 		cancelPending();
-		const from = playlists.all.findIndex((p) => p.id === id);
+		const from = base.findIndex((p) => p.id === id);
 		if (from < 0) return listen(false);
+		const pinnedCount = base.filter((p) => p.pinned).length;
+		const [min, max] = base[from].pinned ? [0, pinnedCount - 1] : [pinnedCount, base.length - 1];
 		const rect = el.getBoundingClientRect();
 		const slots = cells().map((c) => ({ x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }));
-		preview = playlists.all.map((p) => p.id);
-		drag = { id, pointerId, from, grabX: x - rect.left, grabY: y - rect.top, x, y, slots };
+		preview = base.map((p) => p.id);
+		drag = { id, pointerId, from, min, max, grabX: x - rect.left, grabY: y - rect.top, x, y, slots };
 		navigator.vibrate?.(12);
 		frame = requestAnimationFrame(autoScroll);
 	}
@@ -119,6 +130,7 @@
 		let best = 0;
 		let bestDist = Infinity;
 		drag.slots.forEach((s, i) => {
+			if (i < drag!.min || i > drag!.max) return; // stay within its group
 			const d = Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy);
 			if (d < bestDist) [best, bestDist] = [i, d];
 		});
@@ -164,12 +176,14 @@
 		listen(false);
 		const { id, from } = drag;
 		const to = preview.indexOf(id);
+		const ids = preview;
 		drag = null;
 		cancelAnimationFrame(frame);
 		justDragged = true; // swallow the click that follows the drop
 		setTimeout(() => (justDragged = false), 0);
+		if (from === to) return;
 		try {
-			await playlists.move(from, to);
+			await playlists.setOrder(ids);
 		} catch {
 			toast.show("Couldn't save the new order");
 		}
@@ -233,7 +247,7 @@
 		</button>
 	</div>
 {:else}
-	<!-- In your order: drag (or, on touch, press and hold) a playlist to move it. -->
+	<!-- Pinned first, then the rest, each in your order: drag (on touch: press and hold) to move. -->
 	<div class="grid" class:arranging={drag} bind:this={grid} role="list">
 		{#each shown as p (p.id)}
 			<div
@@ -263,7 +277,7 @@
 			</div>
 		{/each}
 	</div>
-	<p class="hint">Drag a playlist to move it. On a touch screen, press and hold first.</p>
+
 {/if}
 
 <PlaylistForm
@@ -317,12 +331,7 @@
 	.cell:not(.dragging) {
 		transition: scale 0.15s ease;
 	}
-	.hint {
-		margin-top: 2rem;
-		color: var(--muted);
-		font-size: 0.85rem;
-		text-align: center;
-	}
+
 	@media (max-width: 520px) {
 		.grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));

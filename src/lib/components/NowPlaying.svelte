@@ -1,8 +1,8 @@
 <script lang="ts">
 	// Full-screen Now Playing: a turntable whose record (with the album art as its label) spins
 	// while music plays, and whose tonearm swings onto the record.
-	// A phone held sideways gets a "display" layout instead: the sleeve with the record lying
-	// in front of it, sized to the screen (no scrolling). Tap it to play/pause; swipe left for the
+	// A phone held sideways gets a "display" layout instead: the sleeve with the record sliding
+	// out from behind it, sized to the screen (no scrolling). Tap it to play/pause; swipe left for the
 	// next song, right for the previous one.
 	import { fade } from 'svelte/transition';
 	import { player } from '#lib/player.svelte.ts';
@@ -136,7 +136,7 @@
 				onpointerup={swipeEnd}
 				onpointercancel={() => (swipe = null)}
 			>
-				<span class="disc"><Vinyl art={t.artUrl} spinning={player.playing} /></span>
+				<span class="disc"><Vinyl art={t.artUrl} spinning={player.playing} spindle={false} /></span>
 				<span class="sleeve">
 					{#if t.artUrl}
 						<img src={t.artUrl} alt="" />
@@ -361,8 +361,9 @@
 		.stage {
 			grid-template-columns: minmax(0, 30rem);
 			justify-items: center;
-			align-content: start;
+			align-content: center; /* the player sits in the middle of the screen */
 			gap: 2rem;
+			padding-block: 1rem 2rem;
 		}
 		.deck {
 			--size: min(88vw, 46vh, 460px);
@@ -375,7 +376,7 @@
 		}
 	}
 	/* ---------------------------------------------------------------- sideways phone
-	   The sleeve on the left, the record in front of it to the right with the tonearm on it,
+	   The sleeve on the left, just overlapping the record beside it, with the tonearm on it,
 	   all sized from the screen height (--s) so it fits without scrolling. */
 	.display {
 		display: none;
@@ -398,16 +399,15 @@
 			display: none;
 		}
 		.display {
-			--s: min(74dvh, 38vw);
+			--s: min(66dvh, 38vw);
+			position: relative;
 			display: grid;
-			place-content: center;
-			justify-items: center;
-			gap: 0.9rem;
+			place-items: center; /* the record player itself is centred; the caption hangs below */
 			height: 100dvh;
 		}
 		.set {
 			position: relative;
-			width: calc(var(--s) * 1.78);
+			width: calc(var(--s) * 2);
 			height: var(--s);
 			padding: 0;
 			border: 0;
@@ -424,7 +424,7 @@
 		}
 		.sleeve {
 			position: absolute;
-			z-index: 1;
+			z-index: 2; /* just in front of the record */
 			left: 0;
 			top: 0;
 			display: grid;
@@ -444,10 +444,11 @@
 			height: 100%;
 			object-fit: cover;
 		}
+		/* The record (0.94 of the cover's size) sits so the cover hides about 15% of it. */
 		.disc {
 			position: absolute;
-			z-index: 2; /* the record sits in front of its sleeve */
-			left: calc(var(--s) * 0.62);
+			z-index: 1;
+			left: calc(var(--s) * 0.86);
 			top: calc(var(--s) * 0.03);
 			width: calc(var(--s) * 0.94);
 			aspect-ratio: 1;
@@ -458,7 +459,7 @@
 		.d-pivot {
 			position: absolute;
 			z-index: 4;
-			left: calc(var(--s) * 1.66);
+			left: calc(var(--s) * 1.9);
 			top: calc(var(--s) * 0.1);
 			width: calc(var(--s) * 0.09);
 			aspect-ratio: 1;
@@ -470,7 +471,7 @@
 		.d-arm {
 			position: absolute;
 			z-index: 3;
-			left: calc(var(--s) * 1.66);
+			left: calc(var(--s) * 1.9);
 			top: calc(var(--s) * 0.1);
 			width: calc(var(--s) * 0.018);
 			height: calc(var(--s) * 0.66);
@@ -502,7 +503,11 @@
 			box-shadow: inset 0 calc(var(--s) * -0.02) 0 #2a2a2d;
 		}
 		.caption {
-			max-width: calc(var(--s) * 1.78);
+			position: absolute;
+			left: 50%;
+			top: calc(50% + var(--s) / 2 + 1.6rem);
+			translate: -50% 0;
+			max-width: min(calc(var(--s) * 2), 90vw);
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;

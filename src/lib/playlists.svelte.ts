@@ -70,13 +70,9 @@ class Playlists {
 		}
 	}
 
-	/** Move the playlist at `from` to `to` (positions in `all`), then save the new order. */
-	async move(from: number, to: number) {
-		if (from === to) return;
+	/** Use `ids` as the new order (shown straight away), then save it. */
+	async setOrder(ids: string[]) {
 		const before = this.order;
-		const ids = this.all.map((p) => p.id);
-		const [moved] = ids.splice(from, 1);
-		ids.splice(to, 0, moved);
 		this.order = ids;
 		try {
 			await api('/playlists/order', {
