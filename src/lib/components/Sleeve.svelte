@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A record sleeve with the vinyl peeking out (after the album-carousel inspiration).
 	import Icon from './Icon.svelte';
+	import Vinyl from './Vinyl.svelte';
 
 	let {
 		href,
@@ -27,7 +28,7 @@
 
 <a class="sleeve {size}" {href}>
 	<span class="record-wrap">
-		<span class="vinyl" aria-hidden="true"></span>
+		<span class="vinyl"><Vinyl art={cover} /></span>
 		<span class="cover">
 			{#if cover && !failed}
 				<img src={cover} alt="" loading="lazy" decoding="async" onerror={() => (failed = true)} />
@@ -89,9 +90,6 @@
 		width: 88%;
 		aspect-ratio: 1;
 		border-radius: 50%;
-		background:
-			radial-gradient(circle, var(--accent) 0 15%, #111 15.5% 17%, transparent 17.5%),
-			repeating-radial-gradient(circle, #1c1c1e 0 2px, #2a2a2d 2px 3px);
 		box-shadow: var(--raise-sm);
 		transition: transform 0.35s ease;
 	}

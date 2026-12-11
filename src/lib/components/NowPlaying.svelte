@@ -8,18 +8,13 @@
 	import Icon from './Icon.svelte';
 	import Seek from './Seek.svelte';
 	import Transport from './Transport.svelte';
+	import Vinyl from './Vinyl.svelte';
 	import Volume from './Volume.svelte';
 
 	const t = $derived(player.current);
 	const from = $derived(describeSource(player.source));
 	// The arm drops onto the record while playing (or about to), and lifts when paused.
 	const armDown = $derived(player.playing || player.buffering);
-
-	let artFailed = $state(false);
-	$effect(() => {
-		void t?.artUrl;
-		artFailed = false;
-	});
 
 	// Nothing left to show (e.g. the queue was cleared): close.
 	$effect(() => {
@@ -65,17 +60,7 @@
 		<div class="stage">
 			<div class="deck" aria-hidden="true">
 				<div class="platter">
-					<div class="record" class:spinning={player.playing}>
-						<div class="label">
-							{#if t.artUrl && !artFailed}
-								<img src={t.artUrl} alt="" onerror={() => (artFailed = true)} />
-							{:else}
-								<span class="blank"><Icon name="music" size={40} /></span>
-							{/if}
-						</div>
-					</div>
-					<div class="sheen"></div>
-					<div class="spindle"></div>
+					<div class="record"><Vinyl art={t.artUrl} spinning={player.playing} /></div>
 				</div>
 
 				<div class="arm-base"></div>
@@ -87,7 +72,6 @@
 				<div class="arm-cap"></div>
 
 				<span class="led" class:on={player.playing}></span>
-				<span class="speed">33⅓</span>
 			</div>
 
 			<div class="info">
@@ -218,71 +202,6 @@
 	.record {
 		position: absolute;
 		inset: 2.5cqw;
-		border-radius: 50%;
-		background:
-			radial-gradient(circle, transparent 0 31%, #0b0b0c 31% 33%, transparent 33%),
-			repeating-radial-gradient(circle, #151517 0 0.35cqw, #0d0d0e 0.35cqw 0.7cqw),
-			#0d0d0e;
-		box-shadow: inset 0 0 0 0.6cqw #000;
-		animation: spin 1.8s linear infinite; /* 33⅓ rpm */
-		animation-play-state: paused;
-	}
-	.record.spinning {
-		animation-play-state: running;
-	}
-	@keyframes spin {
-		to {
-			rotate: 360deg;
-		}
-	}
-	/* The album art is the record's centre label, so it turns with it. */
-	.label {
-		position: absolute;
-		inset: 31%;
-		border-radius: 50%;
-		overflow: hidden;
-		background: var(--accent);
-		box-shadow: 0 0 0 0.4cqw rgba(0, 0, 0, 0.6);
-	}
-	.label img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.blank {
-		display: grid;
-		place-items: center;
-		width: 100%;
-		height: 100%;
-		color: #fff;
-	}
-	/* Light catching the grooves: stays still while the record turns underneath. */
-	.sheen {
-		position: absolute;
-		inset: 2.5cqw;
-		border-radius: 50%;
-		pointer-events: none;
-		background: conic-gradient(
-			from 20deg,
-			transparent 0deg,
-			rgba(255, 255, 255, 0.09) 25deg,
-			transparent 55deg,
-			transparent 180deg,
-			rgba(255, 255, 255, 0.07) 210deg,
-			transparent 240deg
-		);
-		mask-image: radial-gradient(circle, transparent 0 31%, #000 33%);
-	}
-	.spindle {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: 2.6cqw;
-		aspect-ratio: 1;
-		translate: -50% -50%;
-		border-radius: 50%;
-		background: radial-gradient(circle at 35% 35%, #d9d9dc, #6c6c70 60%, #2c2c2f);
-		box-shadow: 0 0.3cqw 0.6cqw rgba(0, 0, 0, 0.6);
 	}
 
 	/* Tonearm: pivots at the top right; resting beside the record, swung onto it while playing. */
@@ -355,8 +274,8 @@
 
 	.led {
 		position: absolute;
-		left: 5.5cqw;
-		bottom: 5cqw;
+		left: 9cqw;
+		bottom: 9cqw;
 		width: 1.8cqw;
 		aspect-ratio: 1;
 		border-radius: 50%;
@@ -368,15 +287,6 @@
 	.led.on {
 		background: var(--accent);
 		box-shadow: 0 0 1.5cqw var(--accent);
-	}
-	.speed {
-		position: absolute;
-		right: 5cqw;
-		bottom: 4cqw;
-		font-size: 2.6cqw;
-		font-weight: 700;
-		letter-spacing: 0.05em;
-		color: var(--muted);
 	}
 
 	/* Narrower screens: turntable on top, details underneath. */

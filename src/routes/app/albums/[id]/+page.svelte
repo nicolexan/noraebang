@@ -7,6 +7,7 @@
 	import { picker, toast } from '#lib/ui.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
+	import Vinyl from '#lib/components/Vinyl.svelte';
 
 	const album = $derived(albums.get(page.params.id ?? ''));
 	const tracks = $derived(album?.tracks ?? []);
@@ -51,7 +52,7 @@
 {:else}
 	<section class="hero">
 		<div class="art">
-			<span class="vinyl" aria-hidden="true"></span>
+			<span class="vinyl"><Vinyl art={album.artUrl} spinning={playingThis && player.playing} /></span>
 			<span class="cover">
 				{#if album.artUrl}
 					<img src={album.artUrl} alt="" onerror={() => library.artFailed()} />
@@ -161,9 +162,6 @@
 		width: 90%;
 		aspect-ratio: 1;
 		border-radius: 50%;
-		background:
-			radial-gradient(circle, var(--accent) 0 15%, #111 15.5% 17%, transparent 17.5%),
-			repeating-radial-gradient(circle, #1c1c1e 0 2px, #2a2a2d 2px 3px);
 		box-shadow: var(--raise-sm);
 	}
 	.info {
