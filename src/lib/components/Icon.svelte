@@ -35,7 +35,9 @@
 		| 'palette'
 		| 'moon'
 		| 'sun'
-		| 'reset';
+		| 'reset'
+		| 'sliders'
+		| 'library';
 </script>
 
 <script lang="ts">
@@ -138,5 +140,9 @@
 		<path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
 	{:else if name === 'reset'}
 		<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />
+	{:else if name === 'sliders'}
+		<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
+	{:else if name === 'library'}
+		<path d="M5 4v16M10 4v16M14.5 4.5l5 15" />
 	{/if}
 </svg>

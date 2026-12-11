@@ -313,7 +313,6 @@
 		gap: 0.5rem;
 	}
 	.eyebrow {
-		color: var(--accent);
 		font-size: 0.9rem;
 		font-weight: 600;
 	}

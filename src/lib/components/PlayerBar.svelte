@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { player } from '#lib/player.svelte.ts';
+	import { phone } from '#lib/screen.ts';
 	import { views } from '#lib/ui.svelte.ts';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
@@ -11,6 +12,8 @@
 	const t = $derived(player.current);
 	const idle = $derived(t === null);
 	let nowHovered = $state(false); // hovering the song area pauses its scrolling title
+	// Phones show a thin progress line along the bottom of the mini player instead of the seek bar.
+	const progress = $derived(player.duration > 0 ? Math.min(1, player.currentTime / player.duration) : 0);
 
 	// Let other fixed panels (the queue) know how tall the bar is, so they can sit above it.
 	let height = $state(0);
@@ -34,7 +37,7 @@
 		onmouseenter={() => (nowHovered = true)}
 		onmouseleave={() => (nowHovered = false)}
 	>
-		<Cover src={t?.artUrl} size={52} />
+		<Cover src={t?.artUrl} size={phone.current ? 44 : 52} />
 		<span class="meta">
 			<span class="title">
 				<Marquee text={t?.title ?? 'Nothing playing'} auto={!!t} hovering={nowHovered} />
@@ -71,6 +74,8 @@
 			<Icon name="expand" size={17} />
 		</button>
 	</div>
+
+	{#if t}<span class="progress" style:--p={progress} aria-hidden="true"></span>{/if}
 </section>
 
 <style>
@@ -183,23 +188,72 @@
 		}
 	}
 
-	/* Phones: compact two-row bar. Tapping the song opens Now Playing (with the queue). */
-	@media (max-width: 640px) {
+	.progress {
+		display: none;
+	}
+
+	/* Phones: a compact mini player just above the tab bar: cover, title, play/pause and next,
+	   with a thin progress line. Tapping the song opens Now Playing (seek, shuffle, queue). */
+	@media (max-width: 720px) {
 		.bar {
-			grid-template-columns: 1fr;
-			gap: 0.6rem;
-			padding: 0.75rem 1rem;
+			bottom: calc(var(--nav-h) + 0.5rem);
+			width: calc(100% - 1rem);
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 0.5rem;
+			padding: 0.45rem 0.55rem 0.65rem;
+			border-radius: 16px;
+			overflow: hidden;
 		}
 		.now {
-			padding-right: 9rem; /* room for the controls overlaid on the right */
+			gap: 0.7rem;
+		}
+		.title {
+			font-size: 0.95rem;
+		}
+		.artist {
+			font-size: 0.82rem;
+		}
+		.center {
+			display: block;
+		}
+		.center :global(.seek),
+		.center :global(.controls .small),
+		.center :global(.controls .prev) {
+			display: none;
 		}
 		.center :global(.controls) {
-			position: absolute;
-			top: 0.75rem;
-			right: 1rem;
+			gap: 0.4rem;
+		}
+		.center :global(.controls .icon-btn) {
+			width: 2.4rem;
+			height: 2.4rem;
+			box-shadow: none;
+			background: none;
+		}
+		.center :global(.controls .play) {
+			width: 2.6rem;
+			height: 2.6rem;
 		}
 		.extras {
 			display: none;
+		}
+		.progress {
+			display: block;
+			position: absolute;
+			left: 0.9rem;
+			right: 0.9rem;
+			bottom: 0.2rem;
+			height: 2px;
+			border-radius: 2px;
+			background: color-mix(in srgb, var(--muted) 30%, transparent);
+		}
+		.progress::after {
+			content: '';
+			position: absolute;
+			inset: 0 auto 0 0;
+			width: calc(var(--p) * 100%);
+			border-radius: inherit;
+			background: var(--accent-vivid);
 		}
 	}
 </style>

@@ -13,6 +13,19 @@
 }
 
 /* ---------- Design tokens (neumorphic) ---------- */
+/* Space taken at the bottom of the screen by fixed things (player bar; on phones also the tab
+   bar), so toasts, panels and the end of each page stay clear of them. --player-h is set by
+   the player bar itself. */
+:root {
+	--nav-h: 0px;
+	--dock: calc(var(--player-h, 5.5rem) + 1rem + var(--nav-h));
+}
+@media (max-width: 720px) {
+	:root {
+		--nav-h: calc(3.9rem + env(safe-area-inset-bottom));
+	}
+}
+
 :root {
 	--bg: #e9e9e7;
 	--surface: #e9e9e7;

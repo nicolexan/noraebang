@@ -5,8 +5,12 @@
  * Tokens live in localStorage so a sign-in survives reloads; the refresh token keeps the
  * session going for 30 days. The ID token is sent to the API because it carries the email
  * the API uses to find your library.
+ *
+ * In the Android app, sign-in/out open in the system browser (Google blocks web views) and
+ * come back through noraebang://callback and noraebang://logout (see native.ts).
  */
 import { config } from './config';
+import { isNative, NATIVE_CALLBACK, NATIVE_LOGOUT, openInBrowser } from './native';
 
 const SESSION_KEY = 'noraebang.session';
 const PKCE_KEY = 'noraebang.pkce';
@@ -67,7 +71,11 @@ async function codeChallenge(verifier: string): Promise<string> {
 	return base64url(new Uint8Array(digest));
 }
 
-const redirectUri = () => `${location.origin}/login/callback`;
+const redirectUri = () => (isNative() ? NATIVE_CALLBACK : `${location.origin}/login/callback`);
+
+/** Where the PKCE secret waits during sign-in. On the web: this tab only. In the app it must
+ * survive Android pausing (or even closing) the app while the browser is open. */
+const pkceStore = () => (isNative() ? localStorage : sessionStorage);
 
 /** Only allow returning to a path on this site (never an open redirect). */
 function safeReturnTo(path: unknown): string {
@@ -79,7 +87,7 @@ function safeReturnTo(path: unknown): string {
 export async function login(returnTo = '/app'): Promise<never> {
 	const verifier = randomString(48);
 	const state = randomString(16);
-	sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state, returnTo: safeReturnTo(returnTo) }));
+	pkceStore().setItem(PKCE_KEY, JSON.stringify({ verifier, state, returnTo: safeReturnTo(returnTo) }));
 
 	const params = new URLSearchParams({
 		response_type: 'code',
@@ -91,8 +99,10 @@ export async function login(returnTo = '/app'): Promise<never> {
 		code_challenge: await codeChallenge(verifier),
 		code_challenge_method: 'S256'
 	});
-	location.assign(`${config.authDomain}/oauth2/authorize?${params}`);
-	return new Promise<never>(() => {}); // the page is navigating away
+	const url = `${config.authDomain}/oauth2/authorize?${params}`;
+	if (isNative()) await openInBrowser(url);
+	else location.assign(url);
+	return new Promise<never>(() => {}); // the page is navigating away (or waiting for the app link)
 }
 
 async function tokenRequest(body: Record<string, string>) {
@@ -114,8 +124,8 @@ async function tokenRequest(body: Record<string, string>) {
 export async function completeLogin(url: { searchParams: { get(name: string): string | null } }): Promise<string> {
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
-	const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? 'null');
-	sessionStorage.removeItem(PKCE_KEY);
+	const saved = JSON.parse(pkceStore().getItem(PKCE_KEY) ?? 'null');
+	pkceStore().removeItem(PKCE_KEY);
 
 	if (!code || !saved || saved.state !== state) {
 		throw new AuthError('This sign-in link is stale or was started in another tab.');
@@ -193,7 +203,9 @@ export function logout(): void {
 	clear();
 	const params = new URLSearchParams({
 		client_id: config.clientId,
-		logout_uri: `${location.origin}/`
+		logout_uri: isNative() ? NATIVE_LOGOUT : `${location.origin}/`
 	});
-	location.assign(`${config.authDomain}/logout?${params}`);
+	const url = `${config.authDomain}/logout?${params}`;
+	if (isNative()) void openInBrowser(url);
+	else location.assign(url);
 }

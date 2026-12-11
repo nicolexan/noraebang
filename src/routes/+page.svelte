@@ -1,5 +1,15 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import { isSignedIn } from '#lib/auth.ts';
+	import { isNative } from '#lib/native.ts';
+
+	// The landing page is for the website; the Android app goes straight to the library
+	// (unless you've just signed out, so it doesn't bounce you straight back to Google).
+	onMount(() => {
+		if (isNative() && isSignedIn()) void goto('/app', { replaceState: true });
+	});
 
 	const title = '노래방 · noraebang';
 	const description =

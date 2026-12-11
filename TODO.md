@@ -9,9 +9,11 @@
 - [x] "Recently played" tab in the queue panel (like Spotify).
 
 ## Android app (Capacitor)
-- [ ] Install Android Studio + JDK 21.
-- [ ] Sign-in through the system browser with the `noraebang://callback` deep link.
-- [ ] Background playback + lock-screen controls via a native media plugin (spike this first).
+- [x] Install Android Studio + JDK 21 (still to do: first-run wizard to download the Android SDK).
+- [x] Wrap the web app with Capacitor (`pnpm android:sync`, then `pnpm android:open`).
+- [x] App icon + splash screen from the noraebang logo (`scripts/android-icons.py`).
+- [x] Sign-in through the system browser with the `noraebang://callback` deep link (test on phone).
+- [x] Background playback + lock-screen controls (`@capgo/capacitor-media-session`, test on phone).
 - [ ] Offline downloads, with a Storage screen to see sizes and remove them easily.
 - [ ] Build a signed APK and install it with `adb`.
 

@@ -36,7 +36,7 @@
 		position: fixed;
 		left: 50%;
 		translate: -50% 0;
-		bottom: 8.5rem; /* same spot as toasts, above the player bar */
+		bottom: calc(var(--dock) + 1rem); /* same spot as toasts, above the player bar */
 		transition: bottom 0.2s ease;
 		z-index: 20;
 		display: flex;
@@ -50,7 +50,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.pill.above-toast {
-		bottom: 12rem;
+		bottom: calc(var(--dock) + 4.5rem);
 	}
 	.spinner {
 		width: 14px;

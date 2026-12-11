@@ -1,6 +1,9 @@
 <script lang="ts">
 	// Full-screen Now Playing: a turntable whose record (with the album art as its label) spins
 	// while music plays, and whose tonearm swings onto the record.
+	// A phone held sideways gets a "display" layout instead: the sleeve with the record sliding
+	// out of it, sized to the screen (no scrolling). Tap it to play/pause; swipe left for the
+	// next song, right for the previous one.
 	import { fade } from 'svelte/transition';
 	import { player } from '#lib/player.svelte.ts';
 	import { describeSource } from '#lib/sources.ts';
@@ -20,6 +23,40 @@
 	$effect(() => {
 		if (views.nowPlaying && !t) views.nowPlaying = false;
 	});
+
+	// ---- swipe on the sideways display
+	const SWIPE_PX = 60; // how far a finger has to travel to count as a swipe
+	let swipe = $state<{ id: number; x: number; y: number; dx: number } | null>(null);
+	let swiped = false; // the click that follows a swipe shouldn't also play/pause
+
+	function swipeStart(e: PointerEvent) {
+		swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0 };
+		swiped = false;
+	}
+	function swipeMove(e: PointerEvent) {
+		if (swipe?.id !== e.pointerId) return;
+		swipe.dx = e.clientX - swipe.x;
+	}
+	function swipeEnd(e: PointerEvent) {
+		if (swipe?.id !== e.pointerId) return;
+		const dx = e.clientX - swipe.x;
+		const dy = e.clientY - swipe.y;
+		swipe = null;
+		if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+		swiped = true;
+		if (dx < 0) {
+			if (player.hasNext) player.next();
+		} else {
+			player.prev();
+		}
+	}
+	function tapRecord() {
+		if (swiped) {
+			swiped = false;
+			return;
+		}
+		player.toggle();
+	}
 
 	function onKey(e: KeyboardEvent) {
 		if (!views.nowPlaying) return;
@@ -84,6 +121,36 @@
 				<Transport big />
 				<div class="volume-row"><Volume /></div>
 			</div>
+		</div>
+
+		<div class="display">
+			<button
+				class="set"
+				class:dragging={swipe}
+				aria-label={player.playing ? 'Pause' : 'Play'}
+				title="Tap to play or pause · swipe for next or previous"
+				style:--drag="{swipe ? Math.max(-80, Math.min(80, swipe.dx * 0.35)) : 0}px"
+				onclick={tapRecord}
+				onpointerdown={swipeStart}
+				onpointermove={swipeMove}
+				onpointerup={swipeEnd}
+				onpointercancel={() => (swipe = null)}
+			>
+				<span class="disc"><Vinyl art={t.artUrl} spinning={player.playing} /></span>
+				<span class="sleeve">
+					{#if t.artUrl}
+						<img src={t.artUrl} alt="" />
+					{:else}
+						<Icon name="disc" size={56} />
+					{/if}
+				</span>
+				<span class="d-arm" class:down={armDown}>
+					<span class="d-rod"></span>
+					<span class="d-head"></span>
+				</span>
+				<span class="d-pivot"></span>
+			</button>
+			<p class="caption"><strong>{t.title}</strong> · {player.error ?? t.artist}</p>
 		</div>
 	</div>
 {/if}
@@ -307,6 +374,146 @@
 			text-align: center;
 		}
 	}
+	/* ---------------------------------------------------------------- sideways phone
+	   The sleeve on the left, the record sliding out of it to the right with the tonearm on it,
+	   all sized from the screen height (--s) so it fits without scrolling. */
+	.display {
+		display: none;
+	}
+	@media (orientation: landscape) and (max-height: 560px) {
+		.screen {
+			grid-template-rows: minmax(0, 1fr);
+			overflow: hidden;
+		}
+		header {
+			position: absolute;
+			inset: 0 0 auto;
+			z-index: 2;
+			padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0;
+		}
+		.from {
+			visibility: hidden;
+		}
+		.stage {
+			display: none;
+		}
+		.display {
+			--s: min(74dvh, 38vw);
+			display: grid;
+			place-content: center;
+			justify-items: center;
+			gap: 0.9rem;
+			height: 100dvh;
+		}
+		.set {
+			position: relative;
+			width: calc(var(--s) * 1.78);
+			height: var(--s);
+			padding: 0;
+			border: 0;
+			background: none;
+			cursor: pointer;
+			-webkit-tap-highlight-color: transparent;
+			touch-action: none; /* the finger drives the swipe, not page panning */
+			/* Follows the finger a little while swiping, then springs back. */
+			translate: var(--drag, 0px) 0;
+			transition: translate 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+		}
+		.set.dragging {
+			transition: none;
+		}
+		.sleeve {
+			position: absolute;
+			z-index: 2;
+			left: 0;
+			top: 0;
+			display: grid;
+			place-items: center;
+			width: var(--s);
+			height: var(--s);
+			border-radius: calc(var(--s) * 0.03);
+			overflow: hidden;
+			background: var(--surface);
+			color: var(--muted);
+			box-shadow:
+				0 calc(var(--s) * 0.04) calc(var(--s) * 0.1) rgba(0, 0, 0, 0.35),
+				var(--raise-sm);
+		}
+		.sleeve img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+		.disc {
+			position: absolute;
+			z-index: 1;
+			left: calc(var(--s) * 0.62);
+			top: calc(var(--s) * 0.03);
+			width: calc(var(--s) * 0.94);
+			aspect-ratio: 1;
+			border-radius: 50%;
+			box-shadow: 0 calc(var(--s) * 0.03) calc(var(--s) * 0.08) rgba(0, 0, 0, 0.45);
+		}
+		/* Tonearm: pivots just past the record's top right, swings onto it while playing. */
+		.d-pivot {
+			position: absolute;
+			z-index: 4;
+			left: calc(var(--s) * 1.66);
+			top: calc(var(--s) * 0.1);
+			width: calc(var(--s) * 0.09);
+			aspect-ratio: 1;
+			translate: -50% -50%;
+			border-radius: 50%;
+			background: radial-gradient(circle at 38% 35%, #5a5a5f, #1c1c1f 75%);
+			box-shadow: 0 calc(var(--s) * 0.01) calc(var(--s) * 0.03) rgba(0, 0, 0, 0.5);
+		}
+		.d-arm {
+			position: absolute;
+			z-index: 3;
+			left: calc(var(--s) * 1.66);
+			top: calc(var(--s) * 0.1);
+			width: calc(var(--s) * 0.018);
+			height: calc(var(--s) * 0.66);
+			translate: -50% 0;
+			transform-origin: 50% 0;
+			rotate: 4deg;
+			transition: rotate 1.1s cubic-bezier(0.45, 0, 0.25, 1);
+			filter: drop-shadow(calc(var(--s) * 0.008) calc(var(--s) * 0.014) calc(var(--s) * 0.01) rgba(0, 0, 0, 0.5));
+		}
+		.d-arm.down {
+			rotate: 27deg;
+		}
+		.d-rod {
+			position: absolute;
+			inset: 0 0 calc(var(--s) * 0.05) 0;
+			border-radius: calc(var(--s) * 0.01);
+			background: linear-gradient(90deg, #5d5d62, #c9c9cd 45%, #6d6d72);
+		}
+		.d-head {
+			position: absolute;
+			left: 50%;
+			bottom: 0;
+			width: calc(var(--s) * 0.04);
+			height: calc(var(--s) * 0.075);
+			translate: -50% 0;
+			rotate: 18deg;
+			border-radius: calc(var(--s) * 0.008);
+			background: linear-gradient(90deg, #6a6a6f, #b6b6ba 50%, #6a6a6f);
+			box-shadow: inset 0 calc(var(--s) * -0.02) 0 #2a2a2d;
+		}
+		.caption {
+			max-width: calc(var(--s) * 1.78);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			color: var(--muted);
+			font-size: 0.9rem;
+		}
+		.caption strong {
+			color: var(--text);
+		}
+	}
+
 	/* Phones use the hardware volume buttons. */
 	@media (max-width: 640px) {
 		.volume-row {

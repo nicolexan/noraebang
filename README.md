@@ -29,7 +29,7 @@ src/routes/app/                signed-in app (client-only)
 src/routes/login/callback/     Cognito redirect target
 src/lib/components/            shared components
 static/fonts, static/img       optimized web assets
-design/                        original logos and font (inspiration images are gitignored)
+design/                        original logos and font 
 ```
 
 ## Deploying

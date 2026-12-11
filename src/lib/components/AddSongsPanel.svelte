@@ -158,7 +158,7 @@
 		z-index: 40;
 		top: 1rem;
 		right: 1rem;
-		bottom: calc(var(--player-h, 6rem) + 2rem);
+		bottom: calc(var(--dock) + 1rem);
 		width: min(var(--side-w), 100% - 2rem);
 		display: grid;
 		grid-template-rows: auto auto minmax(0, 1fr) auto;

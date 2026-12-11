@@ -7,6 +7,7 @@
  * ahead of time, and an expired link is replaced transparently (resuming where it was).
  */
 import { api } from './api';
+import * as session from './media-session';
 import type { Track } from './types';
 
 type StreamLink = { url: string; expiresAt: number };
@@ -54,6 +55,8 @@ class Player {
 	#links = new Map<string, StreamLink>();
 	#loadToken = 0;
 	#retriedTrack: string | null = null;
+	/** Swapping in the next song: the element pauses for a moment, which isn't a real pause. */
+	#switching = false;
 	#original: Track[] = []; // the list as given, so shuffle can be turned off again
 
 	constructor() {
@@ -129,6 +132,7 @@ class Player {
 		const swap = (list: Track[]) => list.map((t) => byId.get(t.id) ?? t);
 		if (this.queue.some((t) => byId.has(t.id))) this.queue = swap(this.queue);
 		this.#original = swap(this.#original);
+		if (this.current && byId.has(this.current.id)) this.#updateMetadata();
 	}
 
 	/** Make sure shuffle is on: keeps the current song, shuffles what comes after it. */
@@ -273,9 +277,16 @@ class Player {
 		});
 		audio.addEventListener('play', () => {
 			this.playing = true;
+			this.#switching = false;
+			session.setPlaybackState('playing');
 			this.#tick();
 		});
-		audio.addEventListener('pause', () => (this.playing = false));
+		audio.addEventListener('pause', () => {
+			this.playing = false;
+			// Between songs the element pauses for a moment; only report a real pause, so the
+			// Android app isn't allowed to fall asleep while it moves on to the next song.
+			if (!audio.ended && !this.#switching) session.setPlaybackState('paused');
+		});
 		audio.addEventListener('waiting', () => (this.buffering = true));
 		audio.addEventListener('playing', () => {
 			this.buffering = false;
@@ -285,7 +296,10 @@ class Player {
 		audio.addEventListener('seeked', () => this.#syncPosition());
 		audio.addEventListener('ended', () => {
 			if (this.hasNext) this.next();
-			else this.playing = false;
+			else {
+				this.playing = false;
+				session.setPlaybackState('paused');
+			}
 		});
 		audio.addEventListener('error', () => this.#recover());
 		this.#audio = audio;
@@ -343,6 +357,7 @@ class Player {
 		try {
 			const url = await this.#link(track);
 			if (token !== this.#loadToken) return; // the user already picked another song
+			this.#switching = autoplay && !audio.paused;
 			audio.src = url;
 			if (resumeAt > 0) {
 				audio.addEventListener('loadedmetadata', () => (audio.currentTime = resumeAt), {
@@ -352,6 +367,7 @@ class Player {
 			if (autoplay) await audio.play();
 		} catch (err) {
 			if (token !== this.#loadToken) return;
+			this.#switching = false;
 			this.buffering = false;
 			// Autoplay can be blocked until the user interacts; that's not a real error.
 			if (err instanceof DOMException && err.name === 'NotAllowedError') return;
@@ -379,10 +395,10 @@ class Player {
 	}
 
 	// ------------------------------------------------------------ lock screen / headphones
+	// See media-session.ts: the browser's controls on the web, a native media session in the
+	// Android app (which is also what keeps music playing with the screen locked).
 	#setupMediaSession() {
-		if (!('mediaSession' in navigator)) return;
-		const ms = navigator.mediaSession;
-		const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+		session.setActionHandlers([
 			['play', () => void this.#audio?.play()],
 			['pause', () => this.#audio?.pause()],
 			['previoustrack', () => this.prev()],
@@ -390,39 +406,23 @@ class Player {
 			['seekto', (d) => d.seekTime != null && this.seek(d.seekTime)],
 			['seekbackward', (d) => this.seek(this.currentTime - (d.seekOffset ?? 10))],
 			['seekforward', (d) => this.seek(this.currentTime + (d.seekOffset ?? 10))]
-		];
-		for (const [action, handler] of handlers) {
-			try {
-				ms.setActionHandler(action, handler);
-			} catch {
-				/* action not supported by this browser */
-			}
-		}
+		]);
 	}
 
 	#updateMetadata() {
-		if (!('mediaSession' in navigator) || !this.current) return;
 		const t = this.current;
-		navigator.mediaSession.metadata = new MediaMetadata({
-			title: t.title,
-			artist: t.artist,
-			album: t.album,
-			artwork: t.artUrl ? [{ src: t.artUrl, sizes: '512x512' }] : []
-		});
+		if (!t) return;
+		session.setMetadata({ title: t.title, artist: t.artist, album: t.album, artUrl: t.artUrl });
 	}
 
 	#syncPosition() {
 		const audio = this.#audio;
-		if (!('mediaSession' in navigator) || !audio || !Number.isFinite(audio.duration)) return;
-		try {
-			navigator.mediaSession.setPositionState({
-				duration: audio.duration,
-				playbackRate: audio.playbackRate,
-				position: Math.min(audio.currentTime, audio.duration)
-			});
-		} catch {
-			/* ignore */
-		}
+		if (!audio || !Number.isFinite(audio.duration)) return;
+		session.setPosition({
+			duration: audio.duration,
+			playbackRate: audio.playbackRate,
+			position: Math.min(audio.currentTime, audio.duration)
+		});
 	}
 }
 

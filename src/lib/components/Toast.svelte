@@ -13,7 +13,7 @@
 		position: fixed;
 		left: 50%;
 		translate: -50% 0;
-		bottom: 8.5rem; /* above the player bar */
+		bottom: calc(var(--dock) + 1rem); /* above the player bar (and phone tab bar) */
 		z-index: 20;
 		pointer-events: none;
 	}
