@@ -4,8 +4,9 @@
 	//  auto = false (everything else): shows "…" until hovered, then scrolls while hovered.
 	let { text, auto = false }: { text: string; auto?: boolean } = $props();
 
-	const SPEED = 32; // px per second
+	const SPEED = 64; // px per second
 	const PAUSE = 1.4; // seconds to rest at each end
+	const END_PAD = 16; // scroll a little past the last letter so the edge fade / buttons don't cover it
 
 	let box = $state<HTMLSpanElement>();
 	let distance = $state(0);
@@ -28,22 +29,27 @@
 	const fits = $derived(distance <= 1);
 	const moving = $derived(!fits && (auto || hovered));
 	const paused = $derived(auto && hovered);
-	// One direction; the animation alternates. The keyframes rest for 12% at each end, so the
-	// moving part is 76% of the duration (plus the rests ≈ PAUSE at each turn).
-	const duration = $derived(Math.max(distance / SPEED / 0.76, PAUSE / 0.24));
+	const shift = $derived(distance + END_PAD);
+	// One direction; the animation alternates. Auto (playing song) rests for 12% at each end, so
+	// the moving part is 76% of the duration. Hover starts moving straight away and only rests
+	// at the far end (20%), so the moving part is 80%.
+	const duration = $derived(
+		auto ? Math.max(shift / SPEED / 0.76, PAUSE / 0.24) : shift / SPEED / 0.8
+	);
 </script>
 
 <span
 	class="marquee"
 	class:moving
 	class:paused
+	class:hover-mode={!auto}
 	title={fits ? undefined : text}
 	bind:this={box}
 	onmouseenter={() => (hovered = true)}
 	onmouseleave={() => (hovered = false)}
 	role="presentation"
 >
-	<span class="inner" style:--shift="-{distance}px" style:--dur="{duration}s">{text}</span>
+	<span class="inner" style:--shift="-{shift}px" style:--dur="{duration}s">{text}</span>
 </span>
 
 <style>
@@ -66,8 +72,22 @@
 		display: inline-block;
 		animation: slide var(--dur) ease-in-out infinite alternate;
 	}
+	/* Hovered titles start moving immediately (no rest at the start). */
+	.hover-mode.moving .inner {
+		animation-name: slide-now;
+		animation-timing-function: ease-out;
+	}
 	.paused .inner {
 		animation-play-state: paused;
+	}
+	@keyframes slide-now {
+		0% {
+			translate: 0;
+		}
+		80%,
+		100% {
+			translate: var(--shift);
+		}
 	}
 	@keyframes slide {
 		0%,
