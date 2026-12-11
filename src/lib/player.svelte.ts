@@ -12,6 +12,7 @@ import type { Track } from './types';
 type StreamLink = { url: string; expiresAt: number };
 
 const LINK_MARGIN_MS = 5 * 60 * 1000;
+const VOLUME_KEY = 'noraebang:volume';
 const RESTART_THRESHOLD_S = 3; // "previous" restarts the song if we're past this point
 
 /** Fisher–Yates shuffle (returns a new array). */
@@ -33,6 +34,9 @@ class Player {
 	currentTime = $state(0);
 	duration = $state(0);
 	error = $state<string | null>(null);
+	/** 0–1, remembered on this device. */
+	volume = $state(1);
+	muted = $state(false);
 
 	/** Where the queue came from, e.g. "library" or "playlist:<id>". */
 	source = $state<string | null>(null);
@@ -47,6 +51,15 @@ class Player {
 	#loadToken = 0;
 	#retriedTrack: string | null = null;
 	#original: Track[] = []; // the list as given, so shuffle can be turned off again
+
+	constructor() {
+		try {
+			const saved = parseFloat(localStorage.getItem(VOLUME_KEY) ?? '');
+			if (saved >= 0 && saved <= 1) this.volume = saved;
+		} catch {
+			/* not in a browser, or storage blocked */
+		}
+	}
 
 	// ------------------------------------------------------------ public controls
 	/**
@@ -124,6 +137,41 @@ class Player {
 		if (upcoming) void this.#link(upcoming).catch(() => {});
 	}
 
+	/** Jump to a song further along the queue (from the queue panel). */
+	playAt(index: number) {
+		if (index >= 0 && index < this.queue.length) void this.#load(index, true);
+	}
+
+	/** Take an upcoming song out of the queue (the playlist itself is unchanged). */
+	removeAt(index: number) {
+		if (index <= this.index || index >= this.queue.length) return;
+		const [gone] = this.queue.splice(index, 1);
+		this.#original = this.#original.filter((t) => t.id !== gone.id);
+	}
+
+	setVolume(v: number) {
+		this.volume = Math.min(1, Math.max(0, v));
+		this.muted = this.volume === 0;
+		this.#applyVolume();
+		try {
+			localStorage.setItem(VOLUME_KEY, String(this.volume));
+		} catch {
+			/* private mode */
+		}
+	}
+
+	toggleMute() {
+		if (this.muted && this.volume === 0) this.volume = 0.5;
+		this.muted = !this.muted;
+		this.#applyVolume();
+	}
+
+	#applyVolume() {
+		if (!this.#audio) return;
+		this.#audio.volume = this.volume;
+		this.#audio.muted = this.muted;
+	}
+
 	toggle() {
 		const audio = this.#audio;
 		if (!audio || !this.current) return;
@@ -173,6 +221,7 @@ class Player {
 		});
 		audio.addEventListener('error', () => this.#recover());
 		this.#audio = audio;
+		this.#applyVolume();
 		this.#setupMediaSession();
 		return audio;
 	}

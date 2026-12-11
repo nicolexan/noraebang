@@ -25,7 +25,13 @@
 		| 'upload'
 		| 'chevron-left'
 		| 'chevron-right'
-		| 'grip';
+		| 'grip'
+		| 'chevron-down'
+		| 'volume'
+		| 'volume-low'
+		| 'mute'
+		| 'queue'
+		| 'expand';
 </script>
 
 <script lang="ts">
@@ -101,5 +107,17 @@
 			<circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" />
 			<circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
 		</g>
+	{:else if name === 'chevron-down'}
+		<path d="m6 9 6 6 6-6" />
+	{:else if name === 'volume'}
+		<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11" />
+	{:else if name === 'volume-low'}
+		<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4.2 4.2 0 0 1 0 6" />
+	{:else if name === 'mute'}
+		<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="m16 9.5 5 5M21 9.5l-5 5" />
+	{:else if name === 'queue'}
+		<path d="M4 6h13M4 11h13M4 16h7" /><path d="M15 14.5v6l5-3z" fill="currentColor" />
+	{:else if name === 'expand'}
+		<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />
 	{/if}
 </svg>

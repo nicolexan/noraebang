@@ -1,86 +1,63 @@
 <script lang="ts">
-	import { formatTime } from '#lib/format.ts';
 	import { player } from '#lib/player.svelte.ts';
+	import { views } from '#lib/ui.svelte.ts';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
-
-	// While dragging the slider, show the drag position instead of the live time.
-	let scrubbing = $state<number | null>(null);
-	const shown = $derived(scrubbing ?? player.currentTime);
-	const max = $derived(player.duration || player.current?.durationSec || 0);
-	const pct = $derived(max ? Math.min(100, (shown / max) * 100) : 0);
+	import Seek from './Seek.svelte';
+	import Transport from './Transport.svelte';
+	import Volume from './Volume.svelte';
 
 	const t = $derived(player.current);
 	const idle = $derived(t === null);
-	// When idle, play/shuffle start whatever list is on screen (library view or playlist).
-	const canStart = $derived(player.context.tracks.length > 0);
+
+	// Let other fixed panels (the queue) know how tall the bar is, so they can sit above it.
+	let height = $state(0);
+	$effect(() => {
+		document.documentElement.style.setProperty('--player-h', `${height}px`);
+	});
 </script>
 
-<section class="bar neu" class:idle aria-label="Player">
-	<div class="now">
+<section class="bar neu" class:idle aria-label="Player" bind:clientHeight={height}>
+	<button
+		class="now"
+		disabled={idle}
+		title={idle ? undefined : 'Open Now Playing'}
+		onclick={() => (views.nowPlaying = true)}
+	>
 		<Cover src={t?.artUrl} size={52} />
-		<div class="meta">
-			<p class="title">{t?.title ?? 'Nothing playing'}</p>
+		<span class="meta">
+			<span class="title">{t?.title ?? 'Nothing playing'}</span>
 			{#if t}
-				<p class="artist">{player.error ?? t.artist}</p>
+				<span class="artist">{player.error ?? t.artist}</span>
 			{/if}
-		</div>
-	</div>
+		</span>
+	</button>
 
 	<div class="center">
-		<div class="controls">
-			<button
-				class="icon-btn small"
-				aria-label="Shuffle"
-				title={idle ? 'Shuffle play' : player.shuffle ? 'Shuffle on' : 'Shuffle off'}
-				aria-pressed={!idle && player.shuffle}
-				disabled={idle && !canStart}
-				onclick={() => (idle ? player.playContext(true) : player.toggleShuffle())}
-			>
-				<Icon name="shuffle" size={16} />
-			</button>
-			<button class="icon-btn prev" aria-label="Previous" disabled={idle} onclick={() => player.prev()}>
-				<Icon name="prev" size={18} />
-			</button>
-			<button
-				class="icon-btn play"
-				class:busy={player.buffering}
-				aria-label={player.playing ? 'Pause' : 'Play'}
-				disabled={idle && !canStart}
-				onclick={() => (idle ? player.playContext(false) : player.toggle())}
-			>
-				<Icon name={player.playing ? 'pause' : 'play'} />
-			</button>
-			<button
-				class="icon-btn"
-				aria-label="Next"
-				disabled={!player.hasNext}
-				onclick={() => player.next()}
-			>
-				<Icon name="next" size={18} />
-			</button>
-		</div>
+		<Transport />
+		<Seek />
+	</div>
 
-		<div class="seek">
-			<span class="time">{formatTime(shown)}</span>
-			<input
-				type="range"
-				min="0"
-				max={max || 1}
-				step="1"
-				value={shown}
-				disabled={idle}
-				style:--pct="{pct}%"
-				aria-label="Seek"
-				aria-valuetext="{formatTime(shown)} of {formatTime(max)}"
-				oninput={(e) => (scrubbing = e.currentTarget.valueAsNumber)}
-				onchange={(e) => {
-					player.seek(e.currentTarget.valueAsNumber);
-					scrubbing = null;
-				}}
-			/>
-			<span class="time">-{formatTime(Math.max(0, max - shown))}</span>
-		</div>
+	<div class="extras">
+		<button
+			class="icon-btn"
+			aria-label="Queue"
+			title="Queue"
+			aria-pressed={views.queue}
+			onclick={() => (views.queue = !views.queue)}
+		>
+			<Icon name="queue" size={18} />
+		</button>
+		<Volume />
+		<button
+			class="icon-btn"
+			aria-label="Full-screen Now Playing"
+			title="Now Playing"
+			disabled={idle}
+			onclick={() => (views.nowPlaying = true)}
+		>
+			<Icon name="expand" size={17} />
+		</button>
 	</div>
 </section>
 
@@ -93,7 +70,7 @@
 		width: min(1080px, 100% - 2rem);
 		z-index: 10;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
 		align-items: center;
 		gap: 1.5rem;
 		padding: 0.9rem 1.4rem;
@@ -104,8 +81,19 @@
 		align-items: center;
 		gap: 0.9rem;
 		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.now:disabled {
+		cursor: default;
 	}
 	.meta {
+		display: grid;
 		min-width: 0;
 	}
 	.title,
@@ -117,99 +105,55 @@
 	.title {
 		font-weight: 600;
 	}
+	.now:not(:disabled):hover .title {
+		color: var(--accent);
+	}
 	.artist {
 		color: var(--muted);
 		font-size: 0.9rem;
+	}
+	.idle .title {
+		color: var(--muted);
 	}
 	.center {
 		display: grid;
 		gap: 0.35rem;
 	}
-	.controls {
+	.extras {
 		display: flex;
-		justify-content: center;
+		justify-content: flex-end;
 		align-items: center;
-		gap: 1rem;
+		gap: 0.6rem;
 	}
-	.controls .icon-btn {
-		width: 2.5rem;
-		height: 2.5rem;
-	}
-	.controls .play {
-		width: 3.1rem;
-		height: 3.1rem;
-	}
-	.controls .small {
+	.extras > .icon-btn {
+		flex: none;
 		width: 2.1rem;
 		height: 2.1rem;
 		color: var(--muted);
 	}
-	.controls [aria-pressed='true'] {
+	.extras > .icon-btn:hover,
+	.extras > .icon-btn[aria-pressed='true'] {
 		color: var(--accent);
 	}
-	.icon-btn:disabled {
+	.extras > .icon-btn:disabled {
 		opacity: 0.4;
 		cursor: default;
 	}
-	input[type='range']:disabled {
-		cursor: default;
-		opacity: 0.4;
-	}
-	.idle .title {
-		color: var(--muted);
-	}
-	.busy {
-		animation: pulse 1.2s ease-in-out infinite;
-	}
-	@keyframes pulse {
-		50% {
-			opacity: 0.55;
+
+	/* Medium screens: drop the volume slider (the speaker button still mutes). */
+	@media (max-width: 960px) {
+		.bar {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+		}
+		.extras :global(.volume) {
+			width: auto;
+		}
+		.extras :global(.volume .slider) {
+			display: none;
 		}
 	}
-	.seek {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-	}
-	.time {
-		font-size: 0.75rem;
-		color: var(--muted);
-		font-variant-numeric: tabular-nums;
-		min-width: 2.75rem;
-		text-align: center;
-	}
 
-	/* Neumorphic slider: inset track, filled portion, raised thumb. */
-	input[type='range'] {
-		flex: 1;
-		height: 10px;
-		margin: 0;
-		appearance: none;
-		border-radius: 999px;
-		box-shadow: var(--inset);
-		background: linear-gradient(var(--text), var(--text)) 0 / var(--pct) 100% no-repeat;
-		background-origin: content-box;
-		opacity: 0.85;
-		cursor: pointer;
-	}
-	input[type='range']::-webkit-slider-thumb {
-		appearance: none;
-		width: 16px;
-		height: 16px;
-		border-radius: 50%;
-		background: var(--surface);
-		box-shadow: var(--raise-sm);
-		border: 3px solid var(--text);
-	}
-	input[type='range']::-moz-range-thumb {
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		background: var(--surface);
-		border: 3px solid var(--text);
-	}
-
-	/* Phones: compact two-row bar. */
+	/* Phones: compact two-row bar. Tapping the song opens Now Playing (with the queue). */
 	@media (max-width: 640px) {
 		.bar {
 			grid-template-columns: 1fr;
@@ -219,18 +163,13 @@
 		.now {
 			padding-right: 9rem; /* room for the controls overlaid on the right */
 		}
-		.controls {
+		.center :global(.controls) {
 			position: absolute;
 			top: 0.75rem;
 			right: 1rem;
-			gap: 0.5rem;
 		}
-		/* Previous stays on the lock screen / headphones; the bar keeps shuffle, play, next. */
-		.controls .prev {
+		.extras {
 			display: none;
-		}
-		.time {
-			min-width: 2.4rem;
 		}
 	}
 </style>

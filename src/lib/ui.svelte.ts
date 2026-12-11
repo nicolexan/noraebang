@@ -1,4 +1,4 @@
-/** Small app-wide UI state: the "add to playlist" picker and a toast message. */
+/** Small app-wide UI state: the "add to playlist" picker, a toast message, and player views. */
 
 class Picker {
 	/** Track IDs waiting to be added to a playlist; null when the picker is closed. */
@@ -21,5 +21,12 @@ class Toast {
 	}
 }
 
+/** The queue side panel and the full-screen Now Playing view. */
+class Views {
+	queue = $state(false);
+	nowPlaying = $state(false);
+}
+
 export const picker = new Picker();
+export const views = new Views();
 export const toast = new Toast();

@@ -233,6 +233,41 @@ select {
 	}
 }
 
+/* Neumorphic slider (seek, volume): inset track, filled portion up to --pct, raised thumb. */
+input[type='range'].slider {
+	flex: 1;
+	min-width: 0;
+	height: 10px;
+	margin: 0;
+	appearance: none;
+	border-radius: 999px;
+	box-shadow: var(--inset);
+	background: linear-gradient(var(--text), var(--text)) 0 / var(--pct, 0%) 100% no-repeat;
+	background-origin: content-box;
+	opacity: 0.85;
+	cursor: pointer;
+}
+input[type='range'].slider::-webkit-slider-thumb {
+	appearance: none;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: var(--surface);
+	box-shadow: var(--raise-sm);
+	border: 3px solid var(--text);
+}
+input[type='range'].slider::-moz-range-thumb {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--surface);
+	border: 3px solid var(--text);
+}
+input[type='range'].slider:disabled {
+	cursor: default;
+	opacity: 0.4;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

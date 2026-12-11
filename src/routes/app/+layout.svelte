@@ -9,8 +9,11 @@
 	import { uploads } from '#lib/uploads.svelte.ts';
 	import AddToPlaylist from '#lib/components/AddToPlaylist.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import PlayerBar from '#lib/components/PlayerBar.svelte';
+	import QueuePanel from '#lib/components/QueuePanel.svelte';
 	import Toast from '#lib/components/Toast.svelte';
+	import { views } from '#lib/ui.svelte.ts';
 
 	let { children }: LayoutProps = $props();
 
@@ -61,6 +64,7 @@
 </svelte:head>
 
 {#if ready}
+	<div class="shell" class:queue-open={views.queue}>
 	<header class="top">
 		<a href="/app" class="brand" aria-label="Library">
 			<img class="only-light" src="/img/wordmark-black.webp" alt="" width="720" height="321" />
@@ -118,8 +122,11 @@
 	<main class="content">
 		{@render children()}
 	</main>
+	</div>
 
 	<PlayerBar />
+	<QueuePanel />
+	<NowPlaying />
 	<AddToPlaylist />
 	<Toast />
 {:else}
@@ -127,6 +134,15 @@
 {/if}
 
 <style>
+	/* Wide screens: the queue panel takes a column on the right and the page shifts over. */
+	.shell {
+		transition: padding-right 0.2s ease;
+	}
+	@media (min-width: 1100px) {
+		.shell.queue-open {
+			padding-right: 376px;
+		}
+	}
 	.top,
 	.content {
 		width: min(1080px, 100% - 2rem);
