@@ -15,6 +15,11 @@ type StreamLink = { url: string; expiresAt: number };
 const LINK_MARGIN_MS = 5 * 60 * 1000;
 const VOLUME_KEY = 'noraebang:volume';
 const RECENT_KEY = 'noraebang:recent';
+const REPEAT_KEY = 'noraebang:repeat';
+
+/** off · repeat the whole list (playlist, album…) · repeat the current song. */
+export type RepeatMode = 'off' | 'all' | 'one';
+const REPEAT_MODES: RepeatMode[] = ['off', 'all', 'one'];
 const RECENT_MAX = 30; // the panel only shows as many as fit on screen; keep a few spare
 const RESTART_THRESHOLD_S = 3; // "previous" restarts the song if we're past this point
 
@@ -49,7 +54,11 @@ class Player {
 	context = $state.raw<{ source: string; tracks: Track[] }>({ source: 'library', tracks: [] });
 
 	current = $derived<Track | null>(this.queue[this.index] ?? null);
-	hasNext = $derived(this.index < this.queue.length - 1);
+	repeat = $state<RepeatMode>('off');
+	/** Something to skip to: the next song, or (repeating the list) back to the first one. */
+	hasNext = $derived(
+		this.index < this.queue.length - 1 || (this.repeat === 'all' && this.queue.length > 0)
+	);
 
 	#audio: HTMLAudioElement | null = null;
 	#links = new Map<string, StreamLink>();
@@ -65,6 +74,8 @@ class Player {
 			if (saved >= 0 && saved <= 1) this.volume = saved;
 			const recent = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
 			if (Array.isArray(recent)) this.recent = recent.filter((id) => typeof id === 'string');
+			const repeat = localStorage.getItem(REPEAT_KEY) as RepeatMode | null;
+			if (repeat && REPEAT_MODES.includes(repeat)) this.repeat = repeat;
 		} catch {
 			/* not in a browser, or storage blocked */
 		}
@@ -249,7 +260,18 @@ class Player {
 	}
 
 	next() {
-		if (this.hasNext) void this.#load(this.index + 1, true);
+		if (this.index < this.queue.length - 1) void this.#load(this.index + 1, true);
+		else if (this.repeat === 'all' && this.queue.length) void this.#load(0, true); // wrap around
+	}
+
+	/** Repeat button: off → the whole list → this song → off. */
+	cycleRepeat() {
+		this.repeat = REPEAT_MODES[(REPEAT_MODES.indexOf(this.repeat) + 1) % REPEAT_MODES.length];
+		try {
+			localStorage.setItem(REPEAT_KEY, this.repeat);
+		} catch {
+			/* storage blocked */
+		}
 	}
 
 	prev() {
@@ -295,7 +317,10 @@ class Player {
 		audio.addEventListener('canplay', () => (this.buffering = false));
 		audio.addEventListener('seeked', () => this.#syncPosition());
 		audio.addEventListener('ended', () => {
-			if (this.hasNext) this.next();
+			if (this.repeat === 'one') {
+				audio.currentTime = 0;
+				void audio.play().catch(() => {});
+			} else if (this.hasNext) this.next();
 			else {
 				this.playing = false;
 				session.setPlaybackState('paused');

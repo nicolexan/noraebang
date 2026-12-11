@@ -186,6 +186,12 @@
 		gap: 2rem 1.5rem;
 		margin-bottom: 2.5rem;
 	}
+	/* Phones (no page title): the same gap above the pinned covers as below them. */
+	@media (max-width: 720px), (max-height: 520px) {
+		.pinned {
+			margin-top: 2.5rem;
+		}
+	}
 
 	.toolbar {
 		display: flex;

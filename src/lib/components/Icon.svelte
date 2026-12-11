@@ -37,7 +37,9 @@
 		| 'sun'
 		| 'reset'
 		| 'sliders'
-		| 'library';
+		| 'library'
+		| 'repeat'
+		| 'repeat-one';
 </script>
 
 <script lang="ts">
@@ -144,5 +146,11 @@
 		<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
 	{:else if name === 'library'}
 		<path d="M5 4v16M10 4v16M14.5 4.5l5 15" />
+	{:else if name === 'repeat' || name === 'repeat-one'}
+		<path d="m17 2.5 3.5 3.5L17 9.5" /><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13" />
+		<path d="M7 21.5 3.5 18 7 14.5" /><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13" />
+		{#if name === 'repeat-one'}
+			<path d="M10.4 10.2 12.4 8.9v6.2" stroke-width="2.2" />
+		{/if}
 	{/if}
 </svg>

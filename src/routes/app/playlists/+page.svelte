@@ -300,6 +300,12 @@
 		gap: 1rem;
 		padding-block: 1rem 1.5rem;
 	}
+	/* Phones (no page title): more room between the button and the covers. */
+	@media (max-width: 720px), (max-height: 520px) {
+		.head {
+			padding-bottom: 2.5rem;
+		}
+	}
 	h1 {
 		font-size: clamp(2.2rem, 5vw, 3rem);
 	}

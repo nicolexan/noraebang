@@ -2,11 +2,11 @@
 	// Full-screen Now Playing: a turntable whose record (with the album art as its label) spins
 	// while music plays, and whose tonearm swings onto the record.
 	// A phone held sideways gets a "display" layout instead: the sleeve with the record sliding
-	// out from behind it, sized to the screen (no scrolling). Tap it to play/pause; swipe left for the
-	// next song, right for the previous one.
+	// out from behind it, sized to the screen (no scrolling).
 	import { fade } from 'svelte/transition';
 	import { player } from '#lib/player.svelte.ts';
 	import { describeSource } from '#lib/sources.ts';
+	import { swipe } from '#lib/swipe.ts';
 	import { views } from '#lib/ui.svelte.ts';
 	import Icon from './Icon.svelte';
 	import Seek from './Seek.svelte';
@@ -24,39 +24,8 @@
 		if (views.nowPlaying && !t) views.nowPlaying = false;
 	});
 
-	// ---- swipe on the sideways display
-	const SWIPE_PX = 60; // how far a finger has to travel to count as a swipe
-	let swipe = $state<{ id: number; x: number; y: number; dx: number } | null>(null);
-	let swiped = false; // the click that follows a swipe shouldn't also play/pause
-
-	function swipeStart(e: PointerEvent) {
-		swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0 };
-		swiped = false;
-	}
-	function swipeMove(e: PointerEvent) {
-		if (swipe?.id !== e.pointerId) return;
-		swipe.dx = e.clientX - swipe.x;
-	}
-	function swipeEnd(e: PointerEvent) {
-		if (swipe?.id !== e.pointerId) return;
-		const dx = e.clientX - swipe.x;
-		const dy = e.clientY - swipe.y;
-		swipe = null;
-		if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-		swiped = true;
-		if (dx < 0) {
-			if (player.hasNext) player.next();
-		} else {
-			player.prev();
-		}
-	}
-	function tapRecord() {
-		if (swiped) {
-			swiped = false;
-			return;
-		}
-		player.toggle();
-	}
+	// Both layouts: tap the record to play/pause, swipe left for the next song, right to go back.
+	const swipes = { left: () => player.hasNext && player.next(), right: () => player.prev() };
 
 	function onKey(e: KeyboardEvent) {
 		if (!views.nowPlaying) return;
@@ -95,6 +64,13 @@
 		</header>
 
 		<div class="stage">
+			<button
+				class="deck-btn"
+				aria-label={player.playing ? 'Pause' : 'Play'}
+				title="Tap to play or pause · swipe for next or previous"
+				use:swipe={swipes}
+				onclick={() => player.toggle()}
+			>
 			<div class="deck" aria-hidden="true">
 				<div class="platter">
 					<div class="record"><Vinyl art={t.artUrl} spinning={player.playing} spindle={false} /></div>
@@ -110,6 +86,7 @@
 
 				<span class="led" class:on={player.playing}></span>
 			</div>
+			</button>
 
 			<div class="info">
 				<div class="text">
@@ -126,15 +103,10 @@
 		<div class="display">
 			<button
 				class="set"
-				class:dragging={swipe}
 				aria-label={player.playing ? 'Pause' : 'Play'}
 				title="Tap to play or pause · swipe for next or previous"
-				style:--drag="{swipe ? Math.max(-80, Math.min(80, swipe.dx * 0.35)) : 0}px"
-				onclick={tapRecord}
-				onpointerdown={swipeStart}
-				onpointermove={swipeMove}
-				onpointerup={swipeEnd}
-				onpointercancel={() => (swipe = null)}
+				use:swipe={swipes}
+				onclick={() => player.toggle()}
 			>
 				<span class="disc"><Vinyl art={t.artUrl} spinning={player.playing} spindle={false} /></span>
 				<span class="sleeve">
@@ -237,6 +209,19 @@
 	}
 	.volume-row :global(.volume) {
 		width: 14rem;
+	}
+
+	/* The turntable is also a button: tap to play/pause, swipe to skip (see use:swipe). */
+	.deck-btn {
+		padding: 0;
+		border: 0;
+		border-radius: 6%;
+		background: none;
+		color: inherit;
+		cursor: pointer;
+		touch-action: pan-y;
+		-webkit-tap-highlight-color: transparent;
+		transition: translate 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); /* spring back */
 	}
 
 	/* ---------------------------------------------------------------- the turntable
@@ -414,19 +399,15 @@
 			background: none;
 			cursor: pointer;
 			-webkit-tap-highlight-color: transparent;
-			touch-action: none; /* the finger drives the swipe, not page panning */
-			/* Follows the finger a little while swiping, then springs back. */
-			translate: var(--drag, 0px) 0;
-			transition: translate 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-		}
-		.set.dragging {
-			transition: none;
+			touch-action: pan-y; /* sideways swipes are ours (see use:swipe) */
+			transition: translate 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); /* spring back */
 		}
 		.sleeve {
 			position: absolute;
 			z-index: 2; /* just in front of the record */
 			left: 0;
 			top: 0;
+			rotate: -10deg; /* a little tilt */
 			display: grid;
 			place-items: center;
 			width: var(--s);

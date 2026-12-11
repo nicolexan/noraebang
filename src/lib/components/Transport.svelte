@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Shuffle · previous · play/pause · next. Used by the player bar and (larger) Now Playing.
+	// Shuffle · previous · play/pause · next · repeat. Used by the player bar and (larger) Now Playing.
 	import { player } from '#lib/player.svelte.ts';
 	import Icon from './Icon.svelte';
 
@@ -8,6 +8,7 @@
 	const idle = $derived(player.current === null);
 	// When idle, play/shuffle start whatever list is on screen (library view or playlist).
 	const canStart = $derived(player.context.tracks.length > 0);
+	const REPEAT_LABEL = { off: 'Repeat off', all: 'Repeating this list', one: 'Repeating this song' };
 </script>
 
 <div class="controls" class:big>
@@ -35,6 +36,15 @@
 	</button>
 	<button class="icon-btn" aria-label="Next" disabled={!player.hasNext} onclick={() => player.next()}>
 		<Icon name="next" size={big ? 22 : 18} />
+	</button>
+	<button
+		class="icon-btn small repeat"
+		aria-label="Repeat"
+		title={REPEAT_LABEL[player.repeat]}
+		aria-pressed={player.repeat !== 'off'}
+		onclick={() => player.cycleRepeat()}
+	>
+		<Icon name={player.repeat === 'one' ? 'repeat-one' : 'repeat'} size={big ? 18 : 16} />
 	</button>
 </div>
 
