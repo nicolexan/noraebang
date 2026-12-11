@@ -1,7 +1,11 @@
 <script lang="ts">
 	// The record: black grooves, the album art as its centre label, a still sheen and a spindle.
 	// Fills its parent's width; used on the turntable (spinning) and peeking out of sleeves.
-	let { art, spinning = false }: { art?: string; spinning?: boolean } = $props();
+	let {
+		art,
+		spinning = false,
+		spindle = true
+	}: { art?: string; spinning?: boolean; spindle?: boolean } = $props();
 
 	let failed = $state(false);
 	$effect(() => {
@@ -17,7 +21,7 @@
 		</span>
 	</span>
 	<span class="sheen"></span>
-	<span class="spindle"></span>
+	{#if spindle}<span class="spindle"></span>{/if}
 </span>
 
 <style>
@@ -39,7 +43,8 @@
 			repeating-radial-gradient(circle, #151517 0 0.45cqw, #0d0d0e 0.45cqw 0.9cqw),
 			#0d0d0e;
 		box-shadow: inset 0 0 0 0.8cqw #000;
-		animation: spin 5.4s linear infinite;
+		/* One speed everywhere: the turntable and the records behind covers turn together. */
+		animation: spin 10.8s linear infinite;
 		animation-play-state: paused;
 	}
 	.disc.spinning {

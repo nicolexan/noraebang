@@ -206,7 +206,10 @@ class Player {
 			if (Number.isFinite(audio.duration)) this.duration = audio.duration;
 			this.#syncPosition();
 		});
-		audio.addEventListener('play', () => (this.playing = true));
+		audio.addEventListener('play', () => {
+			this.playing = true;
+			this.#tick();
+		});
 		audio.addEventListener('pause', () => (this.playing = false));
 		audio.addEventListener('waiting', () => (this.buffering = true));
 		audio.addEventListener('playing', () => {
@@ -224,6 +227,27 @@ class Player {
 		this.#applyVolume();
 		this.#setupMediaSession();
 		return audio;
+	}
+
+	/**
+	 * 'timeupdate' only fires ~4 times a second, which makes the seek slider jump. While
+	 * playing, read the position every animation frame instead (stops by itself on pause,
+	 * and browsers don't run animation frames for hidden tabs).
+	 */
+	#ticking = false;
+	#tick() {
+		if (this.#ticking) return;
+		this.#ticking = true;
+		const step = () => {
+			const audio = this.#audio;
+			if (!audio || audio.paused) {
+				this.#ticking = false;
+				return;
+			}
+			this.currentTime = audio.currentTime;
+			requestAnimationFrame(step);
+		};
+		requestAnimationFrame(step);
 	}
 
 	async #link(track: Track): Promise<string> {

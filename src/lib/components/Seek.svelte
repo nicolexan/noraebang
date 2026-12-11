@@ -17,7 +17,7 @@
 		type="range"
 		min="0"
 		max={max || 1}
-		step="1"
+		step="any"
 		value={shown}
 		disabled={!player.current}
 		style:--pct="{pct}%"

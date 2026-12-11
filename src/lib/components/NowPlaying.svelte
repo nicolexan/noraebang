@@ -60,7 +60,7 @@
 		<div class="stage">
 			<div class="deck" aria-hidden="true">
 				<div class="platter">
-					<div class="record"><Vinyl art={t.artUrl} spinning={player.playing} /></div>
+					<div class="record"><Vinyl art={t.artUrl} spinning={player.playing} spindle={false} /></div>
 				</div>
 
 				<div class="arm-base"></div>
