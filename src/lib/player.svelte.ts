@@ -13,6 +13,8 @@ type StreamLink = { url: string; expiresAt: number };
 
 const LINK_MARGIN_MS = 5 * 60 * 1000;
 const VOLUME_KEY = 'noraebang:volume';
+const RECENT_KEY = 'noraebang:recent';
+const RECENT_MAX = 50; // the panel only shows as many as fit on screen; keep a few spare
 const RESTART_THRESHOLD_S = 3; // "previous" restarts the song if we're past this point
 
 /** Fisher–Yates shuffle (returns a new array). */
@@ -37,6 +39,8 @@ class Player {
 	/** 0–1, remembered on this device. */
 	volume = $state(1);
 	muted = $state(false);
+	/** IDs of songs that started playing, newest first (this device only). */
+	recent = $state<string[]>([]);
 
 	/** Where the queue came from, e.g. "library" or "playlist:<id>". */
 	source = $state<string | null>(null);
@@ -56,6 +60,8 @@ class Player {
 		try {
 			const saved = parseFloat(localStorage.getItem(VOLUME_KEY) ?? '');
 			if (saved >= 0 && saved <= 1) this.volume = saved;
+			const recent = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+			if (Array.isArray(recent)) this.recent = recent.filter((id) => typeof id === 'string');
 		} catch {
 			/* not in a browser, or storage blocked */
 		}
@@ -140,6 +146,34 @@ class Player {
 	/** Jump to a song further along the queue (from the queue panel). */
 	playAt(index: number) {
 		if (index >= 0 && index < this.queue.length) void this.#load(index, true);
+	}
+
+	/** Play a song right now (e.g. from Recently played), keeping the rest of the queue after it. */
+	playNow(track: Track) {
+		if (!this.current) {
+			this.playQueue([track], 0);
+			return;
+		}
+		if (this.current.id === track.id) {
+			this.seek(0);
+			void this.#audio?.play();
+			return;
+		}
+		// If it's already coming up later, move it rather than queueing it twice.
+		const at = this.index + 1;
+		const later = this.queue.slice(at).filter((t) => t.id !== track.id);
+		this.queue = [...this.queue.slice(0, at), track, ...later];
+		void this.#load(at, true);
+	}
+
+	#remember(id: string) {
+		if (this.recent[0] === id) return;
+		this.recent = [id, ...this.recent.filter((r) => r !== id)].slice(0, RECENT_MAX);
+		try {
+			localStorage.setItem(RECENT_KEY, JSON.stringify(this.recent));
+		} catch {
+			/* private mode */
+		}
 	}
 
 	/** Take an upcoming song out of the queue (the playlist itself is unchanged). */
@@ -272,6 +306,7 @@ class Player {
 		this.currentTime = resumeAt;
 		this.duration = track.durationSec ?? 0;
 		if (resumeAt === 0) this.#retriedTrack = null;
+		if (autoplay) this.#remember(track.id);
 		this.#updateMetadata();
 
 		try {

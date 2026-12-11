@@ -10,7 +10,7 @@
   - Needs a new API route (e.g. `PATCH /tracks/{id}`).
 
 ## Fixes / polish
-- [ ] "Recently played" tab in the queue panel (like Spotify).
+- [x] "Recently played" tab in the queue panel (like Spotify).
 
 ## Android app (Capacitor)
 - [ ] Install Android Studio + JDK 21.

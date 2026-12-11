@@ -2,7 +2,9 @@
 	// Side panel listing what's playing now and what comes next (opened from the player bar).
 	import { fly } from 'svelte/transition';
 	import { formatTime } from '#lib/format.ts';
+	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
+	import type { Track } from '#lib/types.ts';
 	import { describeSource } from '#lib/sources.ts';
 	import { views } from '#lib/ui.svelte.ts';
 	import Cover from './Cover.svelte';
@@ -17,6 +19,37 @@
 
 	// Hovering anywhere on a row (not just its title) scrolls / pauses that row's title.
 	let hoveredRow = $state<string | null>(null);
+
+	let tab = $state<'queue' | 'recent'>('queue');
+
+	// Recently played: newest first, minus the song playing now, looked up in the library
+	// (so covers stay fresh), and only as many rows as fit in the panel's height.
+	let recentHeight = $state(0);
+	let recentBox = $state<HTMLDivElement>();
+	let recentList = $state<HTMLOListElement>();
+	// Measured from the real rows (starting guesses until the first render).
+	let rowH = $state(58);
+	let pitch = $state(62); // row height + gap
+	let padding = $state(24);
+	const fitCount = $derived(Math.max(1, Math.floor((recentHeight - padding - rowH) / pitch) + 1));
+	$effect(() => {
+		void recentHeight;
+		const rows = recentList?.children;
+		if (!recentBox || !rows?.length) return;
+		const cs = getComputedStyle(recentBox);
+		padding = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+		const first = rows[0] as HTMLElement;
+		rowH = first.offsetHeight;
+		if (rows.length > 1) pitch = (rows[1] as HTMLElement).offsetTop - first.offsetTop;
+	});
+	const recentTracks = $derived.by(() => {
+		const byId = new Map(library.tracks.map((t) => [t.id, t]));
+		return player.recent
+			.filter((id) => id !== player.current?.id)
+			.map((id) => byId.get(id))
+			.filter((t): t is Track => !!t);
+	});
+	const recentShown = $derived(recentTracks.slice(0, fitCount));
 </script>
 
 {#if views.queue}
@@ -27,12 +60,46 @@
 		transition:fly={{ x: 40, duration: 180 }}
 	>
 		<header>
-			<h2>Queue</h2>
+			<div class="tabs" role="tablist" aria-label="Queue views">
+				<button role="tab" aria-selected={tab === 'queue'} onclick={() => (tab = 'queue')}>Queue</button>
+				<button role="tab" aria-selected={tab === 'recent'} onclick={() => (tab = 'recent')}>
+					Recently played
+				</button>
+			</div>
 			<button class="icon-btn" aria-label="Close queue" title="Close" onclick={() => (views.queue = false)}>
 				<Icon name="close" size={18} />
 			</button>
 		</header>
 
+		{#if tab === 'recent'}
+			<!-- Only as many as fit in the panel: no scrolling, and old history just drops off. -->
+			<div class="scroll fit" bind:this={recentBox} bind:clientHeight={recentHeight}>
+				{#if recentShown.length === 0}
+					<p class="empty">Songs you play will show up here.</p>
+				{:else}
+					<ol bind:this={recentList}>
+						{#each recentShown as track (track.id)}
+							<li
+								class="row"
+								onmouseenter={() => (hoveredRow = `r:${track.id}`)}
+								onmouseleave={() => (hoveredRow = null)}
+							>
+								<button class="play" onclick={() => player.playNow(track)} title="Play now">
+									<Cover src={track.artUrl} size={44} />
+									<span class="text">
+										<span class="title">
+											<Marquee text={track.title} hovering={hoveredRow === `r:${track.id}`} />
+										</span>
+										<span class="artist">{track.artist}</span>
+									</span>
+									<span class="dur">{formatTime(track.durationSec)}</span>
+								</button>
+							</li>
+						{/each}
+					</ol>
+				{/if}
+			</div>
+		{:else}
 		<div class="scroll">
 			{#if player.current}
 				<h3>Now playing</h3>
@@ -93,6 +160,7 @@
 				<p class="empty">Nothing is playing. Press play on a song, album or playlist.</p>
 			{/if}
 		</div>
+		{/if}
 	</aside>
 {/if}
 
@@ -125,10 +193,45 @@
 		justify-content: space-between;
 		padding: 1.1rem 1.1rem 0.5rem 1.4rem;
 	}
-	h2 {
-		font-size: 1.6rem;
+	/* Queue / Recently played tabs, underlined in the accent colour like Spotify's. */
+	.tabs {
+		display: flex;
+		gap: 1.1rem;
+		min-width: 0;
+	}
+	.tabs button {
+		position: relative;
+		padding: 0.35rem 0 0.5rem;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		font: 700 0.95rem var(--font-body);
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.tabs button:hover {
+		color: var(--text);
+	}
+	.tabs button[aria-selected='true'] {
+		color: var(--text);
+	}
+	.tabs button[aria-selected='true']::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 3px;
+		border-radius: 3px;
+		background: var(--accent);
+	}
+	/* Recently played never scrolls: it shows only what fits. */
+	.scroll.fit {
+		overflow: hidden;
+		padding-top: 0.5rem;
 	}
 	header .icon-btn {
+		flex: none;
 		width: 2.2rem;
 		height: 2.2rem;
 	}
