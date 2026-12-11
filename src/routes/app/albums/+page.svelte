@@ -65,6 +65,7 @@
 		{#each visible as a (a.id)}
 			<Sleeve
 				href="/app/albums/{a.id}"
+				albumId={a.id}
 				title={a.title}
 				subtitle={a.artist}
 				cover={a.artUrl}

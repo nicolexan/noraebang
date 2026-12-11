@@ -12,10 +12,15 @@ class Picker {
 	}
 }
 
-/** The "edit details" form: for one song, or every song on an album. */
+/** The "edit details" form: for one song, or every song on an album. While edit mode is on
+ * (the pencil in the header), picking a song or album opens the form instead of playing it. */
 export type EditTarget = { kind: 'track'; id: string } | { kind: 'album'; id: string };
 class Editor {
 	target = $state<EditTarget | null>(null);
+	mode = $state(false);
+	toggleMode() {
+		this.mode = !this.mode;
+	}
 	editTrack(id: string) {
 		this.target = { kind: 'track', id };
 	}

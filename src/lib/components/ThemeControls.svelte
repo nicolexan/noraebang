@@ -1,8 +1,9 @@
 <script lang="ts">
-	// Header controls: accent colour (palette → hue slider) and light/dark mode.
+	// Header controls: edit mode, accent colour (palette → hue slider) and light/dark mode.
 	import { onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { DEFAULT_HUE, theme } from '#lib/theme.svelte.ts';
+	import { editor, toast } from '#lib/ui.svelte.ts';
 	import Icon from './Icon.svelte';
 
 	let open = $state(false);
@@ -18,6 +19,19 @@
 <svelte:window onclick={onWindowClick} onkeydown={(e) => e.key === 'Escape' && (open = false)} />
 
 <div class="theme" bind:this={root}>
+	<button
+		class="icon-btn"
+		class:on={editor.mode}
+		aria-label="Edit mode"
+		aria-pressed={editor.mode}
+		title={editor.mode ? 'Done editing' : 'Edit songs and albums'}
+		onclick={() => {
+			editor.toggleMode();
+			toast.show(editor.mode ? 'Edit mode: pick a song or album to edit' : 'Edit mode off');
+		}}
+	>
+		<Icon name="edit" size={18} />
+	</button>
 	<button
 		class="icon-btn"
 		aria-label="Theme colour"
@@ -66,6 +80,10 @@
 		position: relative;
 		display: flex;
 		gap: 0.6rem;
+	}
+	.icon-btn.on {
+		color: var(--accent);
+		box-shadow: var(--inset);
 	}
 	.icon-btn {
 		width: 2.5rem;

@@ -105,14 +105,16 @@
 				>
 					<Icon name="plus" size={18} />
 				</button>
-				<button
-					class="icon-btn"
-					aria-label="Edit album details"
-					title="Edit album"
-					onclick={() => editor.editAlbum(album.id)}
-				>
-					<Icon name="edit" size={18} />
-				</button>
+				{#if editor.mode}
+					<button
+						class="icon-btn"
+						aria-label="Edit album details"
+						title="Edit album"
+						onclick={() => editor.editAlbum(album.id)}
+					>
+						<Icon name="edit" size={18} />
+					</button>
+				{/if}
 			</div>
 		</div>
 	</section>

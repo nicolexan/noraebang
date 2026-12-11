@@ -61,6 +61,7 @@
 			...playlists.pinned.map((p) => ({
 				key: `p:${p.id}`,
 				href: `/app/playlists/${p.id}`,
+				albumId: undefined as string | undefined,
 				title: p.name,
 				subtitle: `Playlist · ${p.trackIds.length} songs`,
 				cover: p.coverUrl ?? firstArt(p.trackIds),
@@ -69,6 +70,7 @@
 			...albums.pinned.map(({ album, pinnedAt }) => ({
 				key: `a:${album.id}`,
 				href: `/app/albums/${album.id}`,
+				albumId: album.id as string | undefined,
 				title: album.title,
 				subtitle: `Album · ${album.artist}`,
 				cover: album.artUrl,
@@ -100,7 +102,7 @@
 {#if pinned.length}
 	<section class="pinned" aria-label="Pinned playlists and albums">
 		{#each pinned as item (item.key)}
-			<Sleeve href={item.href} title={item.title} subtitle={item.subtitle} cover={item.cover} pinned />
+			<Sleeve href={item.href} albumId={item.albumId} title={item.title} subtitle={item.subtitle} cover={item.cover} pinned />
 		{/each}
 	</section>
 {/if}

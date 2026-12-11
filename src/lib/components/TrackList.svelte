@@ -118,7 +118,7 @@
 	}
 </script>
 
-<ol class="tracks" class:sorting={drag} bind:this={list}>
+<ol class="tracks" class:sorting={drag} class:editing={editor.mode} bind:this={list}>
 	{#each tracks as track, i (track.id)}
 		{@const active = player.current?.id === track.id}
 		<li
@@ -144,14 +144,14 @@
 					<Icon name="grip" size={18} />
 				</button>
 			{/if}
-			<button class="row" aria-current={active ? 'true' : undefined} onclick={() => onplay(i)}>
+			<button
+				class="row"
+				aria-current={active ? 'true' : undefined}
+				title={editor.mode ? `Edit ${track.title}` : undefined}
+				onclick={() => (editor.mode ? editor.editTrack(track.id) : onplay(i))}
+			>
 				<span class="art">
 					<Cover src={track.artUrl} size={46} />
-					{#if active}
-						<span class="eq" class:paused={!player.playing} aria-hidden="true">
-							<i></i><i></i><i></i>
-						</span>
-					{/if}
 				</span>
 				<span class="main">
 					<span class="title"><Marquee text={track.title} hovering={hoveredId === track.id && !drag} /></span>
@@ -160,14 +160,6 @@
 				<span class="album">{track.album}</span>
 				<span class="genre">{track.genre}</span>
 				<span class="dur">{formatTime(track.durationSec)}</span>
-			</button>
-			<button
-				class="edit"
-				aria-label="Edit details of {track.title}"
-				title="Edit details"
-				onclick={() => editor.editTrack(track.id)}
-			>
-				<Icon name="edit" size={16} />
 			</button>
 			{#if action}
 				<span class="action">{@render action(track)}</span>
@@ -266,43 +258,13 @@
 	.action {
 		padding-right: 0.75rem;
 	}
-	/* Edit details: faint until the row is hovered (still reachable on touch screens). */
-	.edit {
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		margin-left: -0.5rem;
-		padding: 0;
-		border: 0;
-		border-radius: 50%;
-		background: none;
-		color: var(--muted);
-		cursor: pointer;
-		opacity: 0.35;
-		transition: opacity 0.15s ease;
-	}
-	li:hover .edit,
-	.edit:focus-visible {
-		opacity: 1;
-	}
-	.edit:hover {
-		color: var(--accent);
-	}
-	li:not(:has(.action)) .edit {
-		margin-right: 0.75rem;
-	}
-	.action :global(.icon-btn) {
-		width: 2.25rem;
-		height: 2.25rem;
-		color: var(--muted);
-	}
-	.action :global(.icon-btn:hover) {
-		color: var(--accent);
-	}
 	.art {
 		position: relative;
+	}
+	/* Edit mode: rows open the details form, so mark them as editable on hover. */
+	.editing li:hover {
+		outline: 2px dashed color-mix(in srgb, var(--accent) 65%, transparent);
+		outline-offset: -2px;
 	}
 	.main {
 		display: grid;
@@ -332,45 +294,6 @@
 	.dur {
 		text-align: right;
 		font-variant-numeric: tabular-nums;
-	}
-
-	/* Little equalizer over the cover of the playing song. */
-	.eq {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		align-items: end;
-		justify-content: center;
-		gap: 3px;
-		padding-bottom: 12px;
-		border-radius: 12px;
-		background: color-mix(in srgb, var(--bg) 55%, transparent);
-	}
-	.eq i {
-		width: 4px;
-		height: 18px;
-		border-radius: 2px;
-		background: var(--accent);
-		transform-origin: bottom;
-		animation: eq 0.9s ease-in-out infinite;
-	}
-	.eq i:nth-child(2) {
-		animation-delay: -0.3s;
-	}
-	.eq i:nth-child(3) {
-		animation-delay: -0.6s;
-	}
-	.eq.paused i {
-		animation-play-state: paused;
-	}
-	@keyframes eq {
-		0%,
-		100% {
-			transform: scaleY(0.3);
-		}
-		50% {
-			transform: scaleY(1);
-		}
 	}
 
 	@media (max-width: 720px) {

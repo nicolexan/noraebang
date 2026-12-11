@@ -1,5 +1,6 @@
 <script lang="ts">
 	// A record sleeve with the vinyl peeking out (after the album-carousel inspiration).
+	import { editor } from '#lib/ui.svelte.ts';
 	import Icon from './Icon.svelte';
 	import Marquee from './Marquee.svelte';
 	import Vinyl from './Vinyl.svelte';
@@ -10,15 +11,26 @@
 		subtitle,
 		cover,
 		pinned = false,
-		size = 'md'
+		size = 'md',
+		albumId
 	}: {
 		href: string;
+		/** For album cards: in edit mode, clicking opens the album's details form instead. */
+		albumId?: string;
 		title: string;
 		subtitle?: string;
 		cover?: string;
 		pinned?: boolean;
 		size?: 'sm' | 'md';
 	} = $props();
+
+	const editable = $derived(editor.mode && !!albumId);
+
+	function onclick(e: MouseEvent) {
+		if (!editable || !albumId) return;
+		e.preventDefault();
+		editor.editAlbum(albumId);
+	}
 
 	let failed = $state(false);
 	let hovered = $state(false); // a long name scrolls while the card is hovered
@@ -30,7 +42,10 @@
 
 <a
 	class="sleeve {size}"
+	class:editable
 	{href}
+	{onclick}
+	title={editable ? `Edit ${title}` : undefined}
 	onmouseenter={() => (hovered = true)}
 	onmouseleave={() => (hovered = false)}
 >
@@ -45,6 +60,9 @@
 		</span>
 		{#if pinned}
 			<span class="pin" title="Pinned"><Icon name="pin" size={14} /></span>
+		{/if}
+		{#if editable}
+			<span class="edit-badge" aria-hidden="true"><Icon name="edit" size={14} /></span>
 		{/if}
 	</span>
 	<span class="text">
@@ -117,6 +135,25 @@
 		background: var(--surface);
 		color: var(--accent);
 		box-shadow: var(--raise-sm);
+	}
+	/* Edit mode: a pencil badge on album covers, and a dashed outline on hover. */
+	.edit-badge {
+		position: absolute;
+		z-index: 2;
+		top: 8px;
+		right: 8px;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		background: var(--accent);
+		color: var(--bg);
+		box-shadow: var(--raise-sm);
+	}
+	.editable:hover .cover {
+		outline: 2px dashed var(--accent);
+		outline-offset: 3px;
 	}
 	.text {
 		display: grid;

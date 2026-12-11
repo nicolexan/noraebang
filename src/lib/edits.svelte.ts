@@ -5,6 +5,9 @@
  * rewritten in S3 by the API (PATCH /tracks/{id}, a second or so per song), a few at a time.
  * The little status pill counts through them, and you can keep using the app. If a song
  * can't be saved, it goes back to how it was and the pill offers a retry.
+ *
+ * A new album cover is uploaded once (POST /albums/art), shown straight away, and written
+ * into each song's MP3 along with any other changes.
  */
 import { api } from './api';
 import { library } from './library.svelte';
@@ -46,7 +49,33 @@ export function applyChanges(track: Track, changes: TrackChanges): Track {
 	return out as Track;
 }
 
-type Job = { id: string; changes: TrackChanges };
+/** A new cover: uploaded once (lazily, and again if that failed), shared by an album's songs. */
+type Cover = { blob: Blob; preview: string; key?: Promise<string> };
+
+function coverKey(cover: Cover): Promise<string> {
+	cover.key ??= uploadCover(cover.blob).catch((err) => {
+		cover.key = undefined; // a retry uploads it again
+		throw err;
+	});
+	return cover.key;
+}
+
+async function uploadCover(blob: Blob): Promise<string> {
+	const { uploadUrl, key, headers } = await api<{
+		uploadUrl: string;
+		key: string;
+		headers: Record<string, string>;
+	}>('/albums/art', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ contentType: blob.type || 'image/jpeg' })
+	});
+	const res = await fetch(uploadUrl, { method: 'PUT', headers, body: blob });
+	if (!res.ok) throw new Error(`Cover upload failed (${res.status}).`);
+	return key;
+}
+
+type Job = { id: string; changes: TrackChanges; cover?: Cover };
 
 class Edits {
 	/** Songs in this batch (cleared once everything is saved and the pill has gone). */
@@ -59,6 +88,8 @@ class Edits {
 	#running = 0;
 	/** Unsaved changes per song (merged), layered over the server's copy. */
 	#pending = new Map<string, TrackChanges>();
+	/** Unsaved new covers per song (a local preview URL). */
+	#pendingArt = new Map<string, string>();
 	/** Jobs per song that haven't finished yet. */
 	#open = new Map<string, number>();
 	/** Each edited song as the server last confirmed it: what to go back to on failure. */
@@ -70,10 +101,7 @@ class Edits {
 	}
 
 	constructor() {
-		library.overlay = (t) => {
-			const changes = this.#pending.get(t.id);
-			return changes ? applyChanges(t, changes) : t;
-		};
+		library.overlay = (t) => this.#display(t);
 		if (typeof window !== 'undefined') {
 			// Closing the tab mid-save would leave the rest unsaved.
 			window.addEventListener('beforeunload', (e) => {
@@ -82,12 +110,14 @@ class Edits {
 		}
 	}
 
-	/** Save changes to one or more songs. Songs with no changes are skipped. */
-	save(edits: { track: Track; changes: TrackChanges }[]) {
+	/** Save changes (and optionally a new cover, as a JPEG/PNG/WebP blob) to one or more songs.
+	 * Songs with nothing to change are skipped. */
+	save(edits: { track: Track; changes: TrackChanges }[], coverImage?: Blob) {
+		const cover = coverImage && { blob: coverImage, preview: URL.createObjectURL(coverImage) };
 		const shown: Track[] = [];
 		for (const { track, changes } of edits) {
-			if (!Object.keys(changes).length) continue;
-			shown.push(this.#enqueue(track, changes));
+			if (!Object.keys(changes).length && !cover) continue;
+			shown.push(this.#enqueue(track, changes, cover));
 		}
 		if (!shown.length) return;
 		this.#show(shown);
@@ -103,7 +133,7 @@ class Edits {
 		const shown: Track[] = [];
 		for (const job of jobs) {
 			const track = library.tracks.find((t) => t.id === job.id);
-			if (track) shown.push(this.#enqueue(track, job.changes));
+			if (track) shown.push(this.#enqueue(track, job.changes, job.cover));
 		}
 		this.#show(shown);
 		this.#pump();
@@ -116,23 +146,33 @@ class Edits {
 		if (!this.busy) this.#reset();
 	}
 
-	#enqueue(track: Track, changes: TrackChanges): Track {
+	#enqueue(track: Track, changes: TrackChanges, cover?: Cover): Track {
 		clearTimeout(this.#doneTimer);
 		if (!this.busy && !this.failed.length) this.#reset(); // a fresh batch
 		const { id } = track;
 		if (!this.#confirmed.has(id)) this.#confirmed.set(id, track);
 		this.#pending.set(id, { ...this.#pending.get(id), ...changes });
+		if (cover) this.#pendingArt.set(id, cover.preview);
 
 		// Not started yet? Fold the new changes into it instead of saving the file twice.
 		const waiting = this.#waiting.find((j) => j.id === id);
 		if (waiting) {
 			waiting.changes = { ...waiting.changes, ...changes };
+			if (cover) waiting.cover = cover;
 		} else {
-			this.#waiting.push({ id, changes });
+			this.#waiting.push({ id, changes, cover });
 			this.#open.set(id, (this.#open.get(id) ?? 0) + 1);
 			this.total++;
 		}
-		return applyChanges(track, changes);
+		return this.#display(track);
+	}
+
+	/** A song as it will look once its pending edits are saved. */
+	#display(track: Track): Track {
+		const changes = this.#pending.get(track.id);
+		const art = this.#pendingArt.get(track.id);
+		const shown = changes ? applyChanges(track, changes) : track;
+		return art ? { ...shown, artUrl: art } : shown;
 	}
 
 	#pump() {
@@ -152,10 +192,12 @@ class Edits {
 	async #run(job: Job) {
 		let result: Track | null = null;
 		try {
+			const body: Record<string, unknown> = { ...job.changes };
+			if (job.cover) body.art = await coverKey(job.cover);
 			({ track: result } = await api<{ track: Track }>(`/tracks/${job.id}`, {
 				method: 'PATCH',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(job.changes)
+				body: JSON.stringify(body)
 			}));
 			this.saved++;
 		} catch (err) {
@@ -175,11 +217,10 @@ class Edits {
 		} else {
 			this.#open.delete(id);
 			this.#pending.delete(id);
+			this.#pendingArt.delete(id);
 			this.#confirmed.delete(id);
 		}
-		if (!base) return;
-		const changes = this.#pending.get(id);
-		this.#show([changes ? applyChanges(base, changes) : base]);
+		if (base) this.#show([this.#display(base)]);
 	}
 
 	#show(tracks: Track[]) {

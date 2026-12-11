@@ -7,7 +7,9 @@
 	import { applyChanges, edits, type TrackChanges } from '#lib/edits.svelte.ts';
 	import { library } from '#lib/library.svelte.ts';
 	import type { Track } from '#lib/types.ts';
+	import { resizeCover } from '#lib/image.ts';
 	import { editor } from '#lib/ui.svelte.ts';
+	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 
 	type Field = 'title' | 'artist' | 'album' | 'albumArtist' | 'genre' | 'year' | 'trackNo' | 'discNo';
@@ -29,6 +31,38 @@
 	let initial: Record<string, string> = {};
 	let error = $state<string | null>(null);
 
+	// A new album cover: square-cropped and shrunk here, uploaded when the form is saved.
+	const COVER_PX = 800;
+	let coverBlob = $state<Blob | null>(null);
+	let coverPreview = $state<string | null>(null);
+	let coverBusy = $state(false);
+	let fileInput = $state<HTMLInputElement>();
+
+	function clearCover() {
+		if (coverPreview) URL.revokeObjectURL(coverPreview);
+		coverBlob = null;
+		coverPreview = null;
+	}
+
+	async function pickCover(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = ''; // choosing the same file again still fires
+		if (!file) return;
+		coverBusy = true;
+		error = null;
+		try {
+			const blob = await resizeCover(file, COVER_PX);
+			clearCover();
+			coverBlob = blob;
+			coverPreview = URL.createObjectURL(blob);
+		} catch (err) {
+			error = (err as Error).message;
+		} finally {
+			coverBusy = false;
+		}
+	}
+
 	const text = (v: unknown) => (v === undefined || v === null ? '' : String(v));
 	/** The value every song shares, or '' if they differ. */
 	function shared(tracks: Track[], field: keyof Track) {
@@ -44,6 +78,7 @@
 		if (key === openedFor) return;
 		openedFor = key;
 		error = null;
+		clearCover();
 		if (track) {
 			initial = {
 				title: track.title,
@@ -129,7 +164,7 @@
 			const first = batch[0];
 			const newId = first ? albumIdOf(applyChanges(first.track, first.changes)) : null;
 			const here = page.url.pathname === `/app/albums/${album.id}`;
-			edits.save(batch);
+			edits.save(batch, coverBlob ?? undefined);
 			if (here && newId && newId !== album.id) void goto(`/app/albums/${newId}`, { replaceState: true });
 		}
 		editor.close();
@@ -179,6 +214,33 @@
 				</label>
 			</div>
 		{:else if album}
+			<div class="cover-row">
+				<span class="thumb">
+					{#if coverPreview ?? album.artUrl}
+						<img src={coverPreview ?? album.artUrl} alt="" />
+					{:else}
+						<Icon name="disc" size={32} />
+					{/if}
+				</span>
+				<div class="cover-actions">
+					<div class="buttons">
+						<button type="button" class="btn small" disabled={coverBusy} onclick={() => fileInput?.click()}>
+							{coverBusy ? 'Preparing…' : coverPreview ? 'Choose another' : 'Change cover'}
+						</button>
+						{#if coverPreview}
+							<button type="button" class="link" onclick={clearCover}>Keep the old one</button>
+						{/if}
+					</div>
+					<p class="hint">A square image works best. JPEG, PNG or WebP.</p>
+				</div>
+				<input
+					type="file"
+					accept="image/jpeg,image/png,image/webp"
+					hidden
+					bind:this={fileInput}
+					onchange={pickCover}
+				/>
+			</div>
 			<label class="field">
 				<span>Album</span>
 				<input bind:value={values.album} maxlength="200" list="edit-albums" required />
@@ -246,6 +308,56 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 5rem 4.25rem 4.25rem;
 		gap: 1rem;
+	}
+	.cover-row {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+	.thumb {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 88px;
+		height: 88px;
+		border-radius: 14px;
+		overflow: hidden;
+		background: var(--surface);
+		color: var(--muted);
+		box-shadow: var(--raise-sm);
+	}
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.cover-actions {
+		display: grid;
+		gap: 0.5rem;
+		min-width: 0;
+	}
+	.cover-actions .hint {
+		margin: 0;
+	}
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.btn.small {
+		padding: 0.5rem 1rem;
+		font-size: 0.88rem;
+	}
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		font: inherit;
+		font-size: 0.85rem;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 	.pair {
 		display: grid;

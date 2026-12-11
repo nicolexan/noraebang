@@ -1,9 +1,9 @@
 # noraebang — to do
 
 ## Next up
-- [x] **In-app metadata editing**: pencil on any song row, "Edit album" on album pages. Rewrites the
+- [x] **In-app metadata editing**: edit mode (pencil in the header), then pick a song or album. Rewrites the
   ID3 tags inside the MP3 in S3 (`PATCH /tracks/{id}`), saving in the background with a status pill.
-- [ ] Maybe: change an album's cover art from the app (write a new APIC picture into each file).
+- [x] Change an album's cover art from the app (Edit album, written into each song's MP3).
 
 ## Fixes / polish
 - [x] "Recently played" tab in the queue panel (like Spotify).
