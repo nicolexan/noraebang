@@ -4,8 +4,24 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
-		<meta name="theme-color" content="#e9e9e7" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#26272b" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#e9e9e7" />
+		<script>
+			// Apply the saved theme + accent hue before first paint (no flash of the wrong theme).
+			// Kept in sync with src/lib/theme.svelte.ts.
+			(function () {
+				var d = document.documentElement, mode = null, hue = null;
+				try {
+					mode = localStorage.getItem('noraebang:theme');
+					hue = localStorage.getItem('noraebang:hue');
+				} catch (e) {}
+				if (mode !== 'light' && mode !== 'dark')
+					mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				d.dataset.theme = mode;
+				if (hue !== null && !isNaN(+hue)) d.style.setProperty('--hue', +hue);
+				document.querySelector('meta[name="theme-color"]').content =
+					mode === 'dark' ? '#26272b' : '#e9e9e7';
+			})();
+		</script>
 		<!-- White logo by default; black when the browser is in light mode so it stays visible. -->
 		<link rel="icon" type="image/png" href="%sveltekit.assets%/favicon.png" />
 		<link

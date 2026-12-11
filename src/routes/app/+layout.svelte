@@ -13,6 +13,7 @@
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import PlayerBar from '#lib/components/PlayerBar.svelte';
 	import QueuePanel from '#lib/components/QueuePanel.svelte';
+	import ThemeControls from '#lib/components/ThemeControls.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import { views } from '#lib/ui.svelte.ts';
 
@@ -90,6 +91,7 @@
 			</a>
 		</nav>
 		<div class="user">
+			<ThemeControls />
 			<span class="avatar" title={me?.name ?? me?.email}>
 				{#if showPhoto}
 					<img
@@ -217,13 +219,11 @@
 	.person .fg {
 		fill: #f3f3f2;
 	}
-	@media (prefers-color-scheme: dark) {
-		.person .bg {
-			fill: #45464b;
-		}
-		.person .fg {
-			fill: #8e8f95;
-		}
+	:global([data-theme='dark']) .person .bg {
+		fill: #45464b;
+	}
+	:global([data-theme='dark']) .person .fg {
+		fill: #8e8f95;
 	}
 	.user .icon-btn {
 		width: 2.5rem;
