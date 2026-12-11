@@ -242,9 +242,9 @@ input[type='range'].slider {
 	appearance: none;
 	border-radius: 999px;
 	box-shadow: var(--inset);
-	background: linear-gradient(var(--text), var(--text)) 0 / var(--pct, 0%) 100% no-repeat;
+	/* The filled part (and the thumb's ring) use the accent colour, so they follow the theme hue. */
+	background: linear-gradient(var(--accent), var(--accent)) 0 / var(--pct, 0%) 100% no-repeat;
 	background-origin: content-box;
-	opacity: 0.85;
 	cursor: pointer;
 }
 input[type='range'].slider::-webkit-slider-thumb {
@@ -254,14 +254,14 @@ input[type='range'].slider::-webkit-slider-thumb {
 	border-radius: 50%;
 	background: var(--surface);
 	box-shadow: var(--raise-sm);
-	border: 2.5px solid var(--text);
+	border: 2.5px solid var(--accent);
 }
 input[type='range'].slider::-moz-range-thumb {
 	width: 9px;
 	height: 9px;
 	border-radius: 50%;
 	background: var(--surface);
-	border: 2.5px solid var(--text);
+	border: 2.5px solid var(--accent);
 }
 input[type='range'].slider:disabled {
 	cursor: default;
