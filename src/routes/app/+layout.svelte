@@ -235,6 +235,10 @@
 		width: 2.5rem;
 		height: 2.5rem;
 	}
+	/* Page headers (Library, Albums, an album or playlist's name...) in the accent colour. */
+	.content :global(h1) {
+		color: var(--accent);
+	}
 	.content {
 		/* leave room for the floating player bar */
 		padding-bottom: 9rem;

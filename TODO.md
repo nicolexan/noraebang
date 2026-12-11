@@ -16,6 +16,6 @@
 - [ ] Build a signed APK and install it with `adb`.
 
 ## Last: second listener
-- [ ] Add their email + slug to the `NORAEBANG_ALLOWED_USERS`
-- [ ] Add them as a test user on the Google OAuth consent screen.
-- [ ] Redeploy the Terraform workflow.
+- [x] Add their email + slug to the `NORAEBANG_ALLOWED_USERS`
+- [x] Add them as a test user on the Google OAuth consent screen.
+- [x] Redeploy the Terraform workflow.
