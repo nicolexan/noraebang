@@ -88,6 +88,21 @@ class Player {
 		return this.source === source && this.current !== null;
 	}
 
+	/**
+	 * The list `source` was played from has been reordered (e.g. a playlist drag). If it's
+	 * playing in order, what comes next follows the new order; the current song keeps playing.
+	 */
+	reorderSource(source: string, tracks: Track[]) {
+		if (this.source !== source) return;
+		this.#original = [...tracks];
+		const current = this.current;
+		if (this.shuffle || !current) return;
+		this.queue = [...tracks];
+		this.index = Math.max(0, this.queue.findIndex((t) => t.id === current.id));
+		const upcoming = this.queue[this.index + 1];
+		if (upcoming) void this.#link(upcoming).catch(() => {});
+	}
+
 	/** Make sure shuffle is on: keeps the current song, shuffles what comes after it. */
 	shuffleOn() {
 		if (!this.shuffle) this.toggleShuffle();

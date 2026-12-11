@@ -40,6 +40,22 @@
 		else player.playQueue(tracks, 0, { shuffle: false, source });
 	}
 
+	/** Drag-to-reorder: move one song, save the new order, and let the player follow it. */
+	function reorder(from: number, to: number) {
+		if (!playlist) return;
+		const moved = [...tracks];
+		const [track] = moved.splice(from, 1);
+		moved.splice(to, 0, track);
+		const ids = moved.map((t) => t.id);
+		// Keep IDs of songs that aren't in the library right now (not shown), at the end.
+		const hidden = playlist.trackIds.filter((id) => !ids.includes(id));
+		player.reorderSource(source, moved);
+		playlists.reorder(playlist.id, [...ids, ...hidden]).catch(() => {
+			toast.show("Couldn't save the new order");
+			player.reorderSource(source, tracks);
+		});
+	}
+
 	let editing = $state(false);
 	let uploading = $state(false);
 	let fileInput = $state<HTMLInputElement>();
@@ -174,7 +190,7 @@
 			<a class="btn" href="/app">Go to Library</a>
 		</div>
 	{:else}
-		<TrackList {tracks} onplay={(i) => player.playQueue(tracks, i, { source })}>
+		<TrackList {tracks} onplay={(i) => player.playQueue(tracks, i, { source })} onreorder={reorder}>
 			{#snippet action(track)}
 				<button
 					class="icon-btn"

@@ -117,6 +117,11 @@ class Playlists {
 		return this.#optimistic(id, { trackIds: p.trackIds.filter((t) => t !== trackId) });
 	}
 
+	/** Save a new song order (from drag-to-reorder). */
+	reorder(id: string, trackIds: string[]) {
+		return this.#optimistic(id, { trackIds });
+	}
+
 	async remove(id: string) {
 		await api(`/playlists/${id}`, { method: 'DELETE' });
 		this.items = this.items.filter((p) => p.id !== id);

@@ -1,27 +1,142 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { formatTime } from '#lib/format.ts';
 	import { player } from '#lib/player.svelte.ts';
 	import type { Track } from '#lib/types.ts';
 	import Cover from './Cover.svelte';
+	import Icon from './Icon.svelte';
 
 	let {
 		tracks,
 		onplay,
-		action
+		action,
+		onreorder
 	}: {
 		tracks: Track[];
 		/** Called with the index of the clicked row. */
 		onplay: (index: number) => void;
 		/** Optional per-row button (e.g. add to / remove from playlist). */
 		action?: Snippet<[Track]>;
+		/** If given, rows get a drag handle; called with (from, to) indexes when a row is dropped. */
+		onreorder?: (from: number, to: number) => void;
 	} = $props();
+
+	// ------------------------------------------------------------ drag to reorder
+	// Pointer events cover mouse and touch alike. The dragged row follows the pointer while the
+	// rows it passes slide out of the way; nothing is saved until the row is dropped.
+	const EDGE = 90; // px from the top/bottom of the window where dragging auto-scrolls
+	const PLAYER_BAR = 110; // the fixed player bar covers the bottom of the window
+
+	let drag = $state<{ from: number; to: number; dy: number; size: number } | null>(null);
+	let list = $state<HTMLOListElement>();
+	const rows: HTMLLIElement[] = [];
+	const handles: HTMLButtonElement[] = [];
+	let centers: number[] = [];
+	let startPageY = 0;
+	let pointerY = 0;
+	let frame = 0;
+
+	function startDrag(e: PointerEvent, i: number) {
+		if (e.button !== 0 || !list) return;
+		e.preventDefault();
+		try {
+			(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		} catch {
+			/* pointer already gone; the drag still works while it's over the handle */
+		}
+		const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+		centers = rows.slice(0, tracks.length).map((r) => {
+			const b = r.getBoundingClientRect();
+			return b.top + scrollY + b.height / 2;
+		});
+		startPageY = e.clientY + scrollY;
+		pointerY = e.clientY;
+		drag = { from: i, to: i, dy: 0, size: rows[i].getBoundingClientRect().height + gap };
+		frame = requestAnimationFrame(autoScroll);
+	}
+
+	function recalc() {
+		if (!drag) return;
+		const dy = pointerY + scrollY - startPageY;
+		const center = centers[drag.from] + dy;
+		let to = 0;
+		for (let j = 0; j < centers.length; j++) if (j !== drag.from && centers[j] < center) to++;
+		drag.dy = dy;
+		drag.to = to;
+	}
+
+	function autoScroll() {
+		if (!drag) return;
+		const bottom = innerHeight - PLAYER_BAR;
+		let speed = 0;
+		if (pointerY < EDGE) speed = -Math.ceil((EDGE - pointerY) / 5);
+		else if (pointerY > bottom - EDGE) speed = Math.ceil((pointerY - (bottom - EDGE)) / 5);
+		if (speed) {
+			scrollBy(0, speed);
+			recalc();
+		}
+		frame = requestAnimationFrame(autoScroll);
+	}
+
+	function moveDrag(e: PointerEvent) {
+		if (!drag) return;
+		pointerY = e.clientY;
+		recalc();
+	}
+
+	function endDrag(commit: boolean) {
+		if (!drag) return;
+		cancelAnimationFrame(frame);
+		const { from, to } = drag;
+		drag = null;
+		if (commit && to !== from) onreorder?.(from, to);
+	}
+
+	/** Keyboard: with a handle focused, arrow keys move the song up/down one place. */
+	async function keyMove(e: KeyboardEvent, i: number) {
+		const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
+		if (to < 0 || to >= tracks.length) return;
+		e.preventDefault();
+		onreorder?.(i, to);
+		await tick();
+		handles[to]?.focus();
+	}
+
+	/** How far row i is shifted while dragging. */
+	function offset(i: number): number {
+		if (!drag) return 0;
+		const { from, to, size, dy } = drag;
+		if (i === from) return dy;
+		if (from < to && i > from && i <= to) return -size;
+		if (to < from && i >= to && i < from) return size;
+		return 0;
+	}
 </script>
 
-<ol class="tracks">
+<ol class="tracks" class:sorting={drag} bind:this={list}>
 	{#each tracks as track, i (track.id)}
 		{@const active = player.current?.id === track.id}
-		<li class:active>
+		<li
+			class:active
+			class:dragging={drag?.from === i}
+			bind:this={rows[i]}
+			style:transform={drag ? `translateY(${offset(i)}px)` : undefined}
+		>
+			{#if onreorder}
+				<button
+					class="grip"
+					title="Drag to reorder"
+					aria-label="Move {track.title}. Use the up and down arrow keys to reorder."
+					bind:this={handles[i]}
+					onpointerdown={(e) => startDrag(e, i)}
+					onpointermove={moveDrag}
+					onpointerup={() => endDrag(true)}
+					onpointercancel={() => endDrag(false)}
+					onkeydown={(e) => keyMove(e, i)}
+				>
+					<Icon name="grip" size={18} />
+				</button>
+			{/if}
 			<button class="row" aria-current={active ? 'true' : undefined} onclick={() => onplay(i)}>
 				<span class="art">
 					<Cover src={track.artUrl} size={46} />
@@ -66,6 +181,56 @@
 	}
 	li.active {
 		box-shadow: var(--raise);
+	}
+
+	/* Drag to reorder. Rows only animate while a drag is in progress, so dropping (which
+	   re-renders the list in its new order) doesn't animate rows away from their new spot. */
+	.grip {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2.75rem;
+		margin-left: 0.4rem;
+		margin-right: -0.6rem;
+		padding: 0;
+		border: 0;
+		border-radius: 10px;
+		background: none;
+		color: var(--muted);
+		cursor: grab;
+		touch-action: none; /* let a finger drag the row instead of scrolling the page */
+		opacity: 0.55;
+	}
+	li:hover .grip,
+	.grip:focus-visible {
+		opacity: 1;
+	}
+	.grip:hover {
+		color: var(--accent);
+	}
+	.sorting {
+		user-select: none;
+		cursor: grabbing;
+	}
+	.sorting .grip {
+		cursor: grabbing;
+	}
+	.sorting li {
+		transition:
+			transform 0.18s ease,
+			box-shadow 0.15s ease;
+	}
+	.sorting li.dragging {
+		position: relative;
+		z-index: 2;
+		transition: box-shadow 0.15s ease;
+		background: var(--bg);
+		box-shadow: var(--raise);
+	}
+	.sorting li.dragging .grip {
+		color: var(--accent);
+		opacity: 1;
 	}
 	.row {
 		flex: 1;
