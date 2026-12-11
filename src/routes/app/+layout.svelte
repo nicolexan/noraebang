@@ -11,6 +11,8 @@
 	import AddSongsPanel from '#lib/components/AddSongsPanel.svelte';
 	import AddToPlaylist from '#lib/components/AddToPlaylist.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import EditDetails from '#lib/components/EditDetails.svelte';
+	import EditStatus from '#lib/components/EditStatus.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
 	import PlayerBar from '#lib/components/PlayerBar.svelte';
 	import QueuePanel from '#lib/components/QueuePanel.svelte';
@@ -134,6 +136,8 @@
 	<AddSongsPanel />
 	<NowPlaying />
 	<AddToPlaylist />
+	<EditDetails />
+	<EditStatus />
 	<Toast />
 {:else}
 	<p class="signing-in">Signing you in…</p>

@@ -1,4 +1,5 @@
-/** Small app-wide UI state: the "add to playlist" picker, a toast message, and player views. */
+/** Small app-wide UI state: the "add to playlist" picker, the details editor, a toast message,
+ * and player views. */
 
 class Picker {
 	/** Track IDs waiting to be added to a playlist; null when the picker is closed. */
@@ -8,6 +9,21 @@ class Picker {
 	}
 	close() {
 		this.trackIds = null;
+	}
+}
+
+/** The "edit details" form: for one song, or every song on an album. */
+export type EditTarget = { kind: 'track'; id: string } | { kind: 'album'; id: string };
+class Editor {
+	target = $state<EditTarget | null>(null);
+	editTrack(id: string) {
+		this.target = { kind: 'track', id };
+	}
+	editAlbum(id: string) {
+		this.target = { kind: 'album', id };
+	}
+	close() {
+		this.target = null;
 	}
 }
 
@@ -51,5 +67,6 @@ class Views {
 }
 
 export const picker = new Picker();
+export const editor = new Editor();
 export const views = new Views();
 export const toast = new Toast();

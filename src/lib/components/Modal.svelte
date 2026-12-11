@@ -6,9 +6,11 @@
 	let {
 		open,
 		title,
+		wide = false,
 		onclose,
 		children
-	}: { open: boolean; title: string; onclose: () => void; children: Snippet } = $props();
+	}: { open: boolean; title: string; wide?: boolean; onclose: () => void; children: Snippet } =
+		$props();
 
 	let dialog: HTMLDialogElement;
 
@@ -20,6 +22,7 @@
 
 <dialog
 	bind:this={dialog}
+	class:wide
 	onclose={onclose}
 	onclick={(e) => e.target === dialog && onclose()}
 	aria-labelledby="modal-title"
@@ -47,6 +50,9 @@
 		background: var(--surface);
 		color: var(--text);
 		box-shadow: var(--raise);
+	}
+	dialog.wide {
+		width: min(540px, 100% - 2rem);
 	}
 	dialog::backdrop {
 		background: color-mix(in srgb, var(--bg) 40%, rgba(0, 0, 0, 0.45));

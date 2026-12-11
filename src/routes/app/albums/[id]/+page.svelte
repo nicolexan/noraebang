@@ -4,7 +4,7 @@
 	import { formatTime } from '#lib/format.ts';
 	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
-	import { picker, toast } from '#lib/ui.svelte.ts';
+	import { editor, picker, toast } from '#lib/ui.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
 	import Vinyl from '#lib/components/Vinyl.svelte';
@@ -104,6 +104,14 @@
 					onclick={() => picker.open(tracks.map((t) => t.id))}
 				>
 					<Icon name="plus" size={18} />
+				</button>
+				<button
+					class="icon-btn"
+					aria-label="Edit album details"
+					title="Edit album"
+					onclick={() => editor.editAlbum(album.id)}
+				>
+					<Icon name="edit" size={18} />
 				</button>
 			</div>
 		</div>

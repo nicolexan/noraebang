@@ -1,13 +1,9 @@
 # noraebang — to do
 
 ## Next up
-- [ ] **In-app metadata editing**: fix a song's title, artist, album, genre, year or track number without re-uploading.
-  - Decide first: save edits to the app library only (quick; mark edited fields so re-uploading the
-    same file doesn't undo them), **or** also rewrite the ID3 tags inside the MP3 in S3 (file stays
-    correct everywhere; needs mutagen in the API Lambda + a Terraform deploy).
-  - Decide: per-song editing only, or also an "Edit album" button that changes album title / artist /
-    genre / year for every song on the album at once.
-  - Needs a new API route (e.g. `PATCH /tracks/{id}`).
+- [x] **In-app metadata editing**: pencil on any song row, "Edit album" on album pages. Rewrites the
+  ID3 tags inside the MP3 in S3 (`PATCH /tracks/{id}`), saving in the background with a status pill.
+- [ ] Maybe: change an album's cover art from the app (write a new APIC picture into each file).
 
 ## Fixes / polish
 - [x] "Recently played" tab in the queue panel (like Spotify).

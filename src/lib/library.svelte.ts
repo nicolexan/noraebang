@@ -22,6 +22,8 @@ class Library {
 	tracks = $state<Track[]>([]);
 	loading = $state(false);
 	error = $state<string | null>(null);
+	/** Song edits that are still saving: layered over whatever the server sends back. */
+	overlay: ((t: Track) => Track) | null = null;
 	#loadedAt = 0;
 	#inflight: Promise<void> | null = null;
 
@@ -44,13 +46,19 @@ class Library {
 		this.error = null;
 		try {
 			const { tracks } = await api<{ tracks: Track[] }>('/tracks');
-			this.tracks = sortTracks(tracks);
+			this.tracks = sortTracks(this.overlay ? tracks.map(this.overlay) : tracks);
 			this.#loadedAt = Date.now();
 		} catch (err) {
 			this.error = err instanceof Error ? err.message : 'Could not load your library.';
 		} finally {
 			this.loading = false;
 		}
+	}
+
+	/** Swap in new versions of some songs (after editing their details). */
+	replace(updated: Track[]) {
+		const byId = new Map(updated.map((t) => [t.id, t]));
+		this.tracks = sortTracks(this.tracks.map((t) => byId.get(t.id) ?? t));
 	}
 
 	/** A cover failed to load: its link has probably expired, so refresh (at most once a minute). */

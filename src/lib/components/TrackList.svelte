@@ -3,6 +3,7 @@
 	import { formatTime } from '#lib/format.ts';
 	import { player } from '#lib/player.svelte.ts';
 	import type { Track } from '#lib/types.ts';
+	import { editor } from '#lib/ui.svelte.ts';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
 	import Marquee from './Marquee.svelte';
@@ -160,6 +161,14 @@
 				<span class="genre">{track.genre}</span>
 				<span class="dur">{formatTime(track.durationSec)}</span>
 			</button>
+			<button
+				class="edit"
+				aria-label="Edit details of {track.title}"
+				title="Edit details"
+				onclick={() => editor.editTrack(track.id)}
+			>
+				<Icon name="edit" size={16} />
+			</button>
 			{#if action}
 				<span class="action">{@render action(track)}</span>
 			{/if}
@@ -256,6 +265,33 @@
 	}
 	.action {
 		padding-right: 0.75rem;
+	}
+	/* Edit details: faint until the row is hovered (still reachable on touch screens). */
+	.edit {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		margin-left: -0.5rem;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		color: var(--muted);
+		cursor: pointer;
+		opacity: 0.35;
+		transition: opacity 0.15s ease;
+	}
+	li:hover .edit,
+	.edit:focus-visible {
+		opacity: 1;
+	}
+	.edit:hover {
+		color: var(--accent);
+	}
+	li:not(:has(.action)) .edit {
+		margin-right: 0.75rem;
 	}
 	.action :global(.icon-btn) {
 		width: 2.25rem;

@@ -122,6 +122,15 @@ class Player {
 		if (upcoming) void this.#link(upcoming).catch(() => {});
 	}
 
+	/** Song details were edited: show the new ones wherever the song is queued. Playback
+	 * carries on untouched (the audio file and its ID don't change). */
+	updateTracks(updated: Track[]) {
+		const byId = new Map(updated.map((t) => [t.id, t]));
+		const swap = (list: Track[]) => list.map((t) => byId.get(t.id) ?? t);
+		if (this.queue.some((t) => byId.has(t.id))) this.queue = swap(this.queue);
+		this.#original = swap(this.#original);
+	}
+
 	/** Make sure shuffle is on: keeps the current song, shuffles what comes after it. */
 	shuffleOn() {
 		if (!this.shuffle) this.toggleShuffle();
