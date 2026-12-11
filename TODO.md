@@ -10,10 +10,7 @@
   - Needs a new API route (e.g. `PATCH /tracks/{id}`).
 
 ## Fixes / polish
-- [ ] Queue panel covers the right side of the full-screen Now Playing view on wide screens (song
-      title and the queue button get hidden). Shift Now Playing over like the pages do.
 - [ ] "Recently played" tab in the queue panel (like Spotify).
-- [ ] Optional: a coloured dot per genre on the Library genre chips.
 
 ## Android app (Capacitor)
 - [ ] Install Android Studio + JDK 21.

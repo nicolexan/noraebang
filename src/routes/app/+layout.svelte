@@ -142,9 +142,9 @@
 	.shell {
 		transition: padding-right 0.2s ease;
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1280px) {
 		.shell.queue-open {
-			padding-right: 376px;
+			padding-right: calc(var(--side-w) + 1.5rem);
 		}
 	}
 	.top,

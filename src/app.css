@@ -22,6 +22,10 @@
 	   deeper on light grey so it stays legible. */
 	--hue: 240;
 	--accent: oklch(0.66 0.12 var(--hue));
+	/* Brighter, more saturated accent for thin things (slider fill) that would otherwise look muted. */
+	--accent-vivid: oklch(0.68 0.17 var(--hue));
+	/* Width of the right-hand side panels (queue, add songs). */
+	--side-w: 320px;
 	--shadow-dark: rgba(158, 158, 152, 0.55);
 	--shadow-light: #ffffff;
 
@@ -44,6 +48,7 @@
 	--text: #ececea;
 	--muted: #9a9a9f;
 	--accent: oklch(0.82 0.09 var(--hue));
+	--accent-vivid: oklch(0.8 0.14 var(--hue));
 	--shadow-dark: rgba(10, 10, 12, 0.6);
 	--shadow-light: rgba(70, 72, 78, 0.45);
 	color-scheme: dark;
@@ -243,7 +248,7 @@ input[type='range'].slider {
 	border-radius: 999px;
 	box-shadow: var(--inset);
 	/* The filled part (and the thumb's ring) use the accent colour, so they follow the theme hue. */
-	background: linear-gradient(var(--accent), var(--accent)) 0 / var(--pct, 0%) 100% no-repeat;
+	background: linear-gradient(var(--accent-vivid), var(--accent-vivid)) 0 / var(--pct, 0%) 100% no-repeat;
 	background-origin: content-box;
 	cursor: pointer;
 }
@@ -254,14 +259,14 @@ input[type='range'].slider::-webkit-slider-thumb {
 	border-radius: 50%;
 	background: var(--surface);
 	box-shadow: var(--raise-sm);
-	border: 2.5px solid var(--accent);
+	border: 2.5px solid var(--accent-vivid);
 }
 input[type='range'].slider::-moz-range-thumb {
 	width: 9px;
 	height: 9px;
 	border-radius: 50%;
 	background: var(--surface);
-	border: 2.5px solid var(--accent);
+	border: 2.5px solid var(--accent-vivid);
 }
 input[type='range'].slider:disabled {
 	cursor: default;

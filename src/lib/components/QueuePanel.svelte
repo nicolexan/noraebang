@@ -7,6 +7,7 @@
 	import { views } from '#lib/ui.svelte.ts';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
+	import Marquee from './Marquee.svelte';
 
 	const SHOW_MAX = 150; // long queues: render the first ones, mention the rest
 
@@ -35,7 +36,7 @@
 				<div class="row current">
 					<Cover src={player.current.artUrl} size={44} />
 					<span class="text">
-						<span class="title">{player.current.title}</span>
+						<span class="title"><Marquee text={player.current.title} auto /></span>
 						<span class="artist">{player.current.artist}</span>
 					</span>
 				</div>
@@ -54,7 +55,7 @@
 								<button class="play" onclick={() => player.playAt(player.index + 1 + i)} title="Play now">
 									<Cover src={track.artUrl} size={44} />
 									<span class="text">
-										<span class="title">{track.title}</span>
+										<span class="title"><Marquee text={track.title} /></span>
 										<span class="artist">{track.artist}</span>
 									</span>
 									<span class="dur">{formatTime(track.durationSec)}</span>
@@ -88,15 +89,21 @@
 		top: 1rem;
 		right: 1rem;
 		bottom: calc(var(--player-h, 6rem) + 2rem);
-		width: min(360px, 100% - 2rem);
+		width: min(var(--side-w), 100% - 2rem);
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr);
 		border-radius: 24px;
 		overflow: hidden;
 	}
-	/* Over Now Playing the player bar is hidden, so use the full height. */
+	/* Full height beside the player bar on wide screens (the bar narrows to make room), and
+	   always over Now Playing, where the bar is hidden. */
 	.panel.over-now-playing {
 		bottom: 1rem;
+	}
+	@media (min-width: 1280px) {
+		.panel {
+			bottom: 1rem;
+		}
 	}
 	header {
 		display: flex;
@@ -113,7 +120,7 @@
 	}
 	.scroll {
 		overflow-y: auto;
-		padding: 0 0.75rem 1rem;
+		padding: 0 0.5rem 1rem 0.75rem;
 		scrollbar-width: thin;
 	}
 	h3 {
@@ -145,6 +152,7 @@
 		gap: 0.2rem;
 	}
 	.row {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
@@ -195,26 +203,44 @@
 		font-size: 0.85rem;
 	}
 	.dur {
+		flex: none;
+		min-width: 2.2rem;
+		text-align: right;
 		font-variant-numeric: tabular-nums;
 	}
+	/* The remove (×) button sits over the duration and only shows on hover, so it doesn't
+	   take up a column of its own. */
 	.remove {
-		flex: none;
+		position: absolute;
+		right: 0.45rem;
+		top: 50%;
+		translate: 0 -50%;
 		width: 1.9rem;
 		height: 1.9rem;
-		margin-right: 0.4rem;
 		color: var(--muted);
 		opacity: 0;
+		pointer-events: none;
 	}
 	li.row:hover .remove,
 	.remove:focus-visible {
 		opacity: 1;
+		pointer-events: auto;
+	}
+	li.row:hover .dur,
+	li.row:has(.remove:focus-visible) .dur {
+		visibility: hidden;
 	}
 	.remove:hover {
 		color: var(--accent);
 	}
+	/* Touch screens: no hover, so show the × instead of the duration. */
 	@media (hover: none) {
 		.remove {
-			opacity: 0.7;
+			opacity: 0.8;
+			pointer-events: auto;
+		}
+		.dur {
+			visibility: hidden;
 		}
 	}
 	.empty {

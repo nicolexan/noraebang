@@ -3,6 +3,7 @@
 	import { views } from '#lib/ui.svelte.ts';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
+	import Marquee from './Marquee.svelte';
 	import Seek from './Seek.svelte';
 	import Transport from './Transport.svelte';
 	import Volume from './Volume.svelte';
@@ -17,7 +18,13 @@
 	});
 </script>
 
-<section class="bar neu" class:idle aria-label="Player" bind:clientHeight={height}>
+<section
+	class="bar neu"
+	class:idle
+	class:side-open={views.sidePanel}
+	aria-label="Player"
+	bind:clientHeight={height}
+>
 	<button
 		class="now"
 		disabled={idle}
@@ -26,7 +33,7 @@
 	>
 		<Cover src={t?.artUrl} size={52} />
 		<span class="meta">
-			<span class="title">{t?.title ?? 'Nothing playing'}</span>
+			<span class="title"><Marquee text={t?.title ?? 'Nothing playing'} auto={!!t} /></span>
 			{#if t}
 				<span class="artist">{player.error ?? t.artist}</span>
 			{/if}
@@ -75,6 +82,24 @@
 		gap: 1.5rem;
 		padding: 0.9rem 1.4rem;
 		border-radius: 24px;
+		container-type: inline-size;
+		transition: width 0.2s ease;
+	}
+	/* A side panel (queue / add songs) runs full height on the right on wide screens. The bar
+	   stays centred where it is and only narrows if it would otherwise run into the panel. */
+	@media (min-width: 1280px) {
+		.bar.side-open {
+			width: min(1080px, 100% - 2rem, 2 * (50vw - var(--side-w) - 2rem));
+		}
+	}
+	/* Narrow bar (e.g. next to the queue): drop the volume slider, keep the mute button. */
+	@container (max-width: 860px) {
+		.extras :global(.volume) {
+			width: auto;
+		}
+		.extras :global(.volume .slider) {
+			display: none;
+		}
 	}
 	.now {
 		display: flex;

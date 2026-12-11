@@ -159,11 +159,17 @@
 		top: 1rem;
 		right: 1rem;
 		bottom: calc(var(--player-h, 6rem) + 2rem);
-		width: min(360px, 100% - 2rem);
+		width: min(var(--side-w), 100% - 2rem);
 		display: grid;
 		grid-template-rows: auto auto minmax(0, 1fr) auto;
 		border-radius: 24px;
 		overflow: hidden;
+	}
+	/* Full height beside the player bar on wide screens (the bar narrows to make room). */
+	@media (min-width: 1280px) {
+		.panel {
+			bottom: 1rem;
+		}
 	}
 	header {
 		display: flex;
