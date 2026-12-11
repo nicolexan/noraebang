@@ -281,7 +281,7 @@
 	.tabs {
 		display: none;
 	}
-	@media (max-width: 720px) {
+	@media (max-width: 720px), (max-height: 520px) {
 		.top {
 			display: none;
 		}

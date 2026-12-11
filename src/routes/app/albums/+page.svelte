@@ -33,7 +33,7 @@
 </svelte:head>
 
 <section class="head">
-	<div>
+	<div class="phone-hide">
 		<h1>Albums</h1>
 		{#if library.loaded}
 			<p class="sub">{albums.all.length} {albums.all.length === 1 ? 'album' : 'albums'}</p>

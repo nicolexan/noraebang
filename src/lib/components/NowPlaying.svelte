@@ -1,8 +1,8 @@
 <script lang="ts">
 	// Full-screen Now Playing: a turntable whose record (with the album art as its label) spins
 	// while music plays, and whose tonearm swings onto the record.
-	// A phone held sideways gets a "display" layout instead: the sleeve with the record sliding
-	// out of it, sized to the screen (no scrolling). Tap it to play/pause; swipe left for the
+	// A phone held sideways gets a "display" layout instead: the sleeve with the record lying
+	// in front of it, sized to the screen (no scrolling). Tap it to play/pause; swipe left for the
 	// next song, right for the previous one.
 	import { fade } from 'svelte/transition';
 	import { player } from '#lib/player.svelte.ts';
@@ -375,7 +375,7 @@
 		}
 	}
 	/* ---------------------------------------------------------------- sideways phone
-	   The sleeve on the left, the record sliding out of it to the right with the tonearm on it,
+	   The sleeve on the left, the record in front of it to the right with the tonearm on it,
 	   all sized from the screen height (--s) so it fits without scrolling. */
 	.display {
 		display: none;
@@ -424,7 +424,7 @@
 		}
 		.sleeve {
 			position: absolute;
-			z-index: 2;
+			z-index: 1;
 			left: 0;
 			top: 0;
 			display: grid;
@@ -446,7 +446,7 @@
 		}
 		.disc {
 			position: absolute;
-			z-index: 1;
+			z-index: 2; /* the record sits in front of its sleeve */
 			left: calc(var(--s) * 0.62);
 			top: calc(var(--s) * 0.03);
 			width: calc(var(--s) * 0.94);

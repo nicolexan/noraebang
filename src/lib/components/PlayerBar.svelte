@@ -194,7 +194,7 @@
 
 	/* Phones: a compact mini player just above the tab bar: cover, title, play/pause and next,
 	   with a thin progress line. Tapping the song opens Now Playing (seek, shuffle, queue). */
-	@media (max-width: 720px) {
+	@media (max-width: 720px), (max-height: 520px) {
 		.bar {
 			bottom: calc(var(--nav-h) + 0.5rem);
 			width: calc(100% - 1rem);

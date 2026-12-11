@@ -11,13 +11,24 @@ type Editable = Partial<Pick<Playlist, 'name' | 'description' | 'pinned' | 'trac
 
 class Playlists {
 	items = $state<Playlist[]>([]);
+	/** Your own order (playlist IDs), dragged into place on the Playlists page. */
+	order = $state<string[]>([]);
 	loading = $state(false);
 	error = $state<string | null>(null);
 	#loadedAt = 0;
 	#inflight: Promise<void> | null = null;
 
-	/** Alphabetical. */
-	all = $derived([...this.items].sort((a, b) => collator.compare(a.name, b.name)));
+	/** In your order. Playlists you haven't placed yet (e.g. new ones) come first, newest first. */
+	all = $derived.by(() => {
+		const rank = new Map(this.order.map((id, i) => [id, i]));
+		const unplaced = this.items
+			.filter((p) => !rank.has(p.id))
+			.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || collator.compare(a.name, b.name));
+		const placed = this.items
+			.filter((p) => rank.has(p.id))
+			.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+		return [...unplaced, ...placed];
+	});
 	/** Pinned, in the order they were pinned. */
 	pinned = $derived(
 		this.items
@@ -46,13 +57,36 @@ class Playlists {
 		this.loading = true;
 		this.error = null;
 		try {
-			const { playlists } = await api<{ playlists: Playlist[] }>('/playlists');
+			const { playlists, order } = await api<{ playlists: Playlist[]; order?: string[] }>(
+				'/playlists'
+			);
 			this.items = playlists;
+			this.order = order ?? [];
 			this.#loadedAt = Date.now();
 		} catch (err) {
 			this.error = err instanceof Error ? err.message : 'Could not load playlists.';
 		} finally {
 			this.loading = false;
+		}
+	}
+
+	/** Move the playlist at `from` to `to` (positions in `all`), then save the new order. */
+	async move(from: number, to: number) {
+		if (from === to) return;
+		const before = this.order;
+		const ids = this.all.map((p) => p.id);
+		const [moved] = ids.splice(from, 1);
+		ids.splice(to, 0, moved);
+		this.order = ids;
+		try {
+			await api('/playlists/order', {
+				method: 'PUT',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ ids })
+			});
+		} catch (err) {
+			this.order = before;
+			throw err;
 		}
 	}
 

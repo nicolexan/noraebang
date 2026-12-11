@@ -20,9 +20,13 @@
 	--nav-h: 0px;
 	--dock: calc(var(--player-h, 5.5rem) + 1rem + var(--nav-h));
 }
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 520px) {
 	:root {
 		--nav-h: calc(3.9rem + env(safe-area-inset-bottom));
+	}
+	/* Phones: section titles are left out (the tab bar already says where you are). */
+	.phone-hide {
+		display: none !important;
 	}
 }
 

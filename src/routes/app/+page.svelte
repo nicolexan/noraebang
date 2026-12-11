@@ -87,22 +87,7 @@
 	<title>Library · noraebang</title>
 </svelte:head>
 
-{#snippet genreChips()}
-	<ScrollRow label="Filter by genre">
-		<button class="chip" aria-pressed={genre === null} onclick={() => (genre = null)}>All</button>
-		{#each genres as [name, count] (name)}
-			<button
-				class="chip"
-				aria-pressed={genre === name}
-				onclick={() => (genre = genre === name ? null : name)}
-			>
-				{name} <span class="n">{count}</span>
-			</button>
-		{/each}
-	</ScrollRow>
-{/snippet}
-
-<section class="head">
+<section class="head phone-hide">
 	<div>
 		<h1>Library</h1>
 		{#if library.loaded}
@@ -113,11 +98,6 @@
 		{/if}
 	</div>
 </section>
-
-<!-- Phones: the genre chips sit right under the title (on wide screens they're beside search). -->
-{#if library.tracks.length}
-	<div class="phone-genres">{@render genreChips()}</div>
-{/if}
 
 {#if pinned.length}
 	<section class="pinned" aria-label="Pinned playlists and albums">
@@ -145,7 +125,18 @@
 {:else}
 	<div class="toolbar">
 		<div class="genres">
-			{@render genreChips()}
+			<ScrollRow label="Filter by genre">
+				<button class="chip" aria-pressed={genre === null} onclick={() => (genre = null)}>All</button>
+				{#each genres as [name, count] (name)}
+					<button
+						class="chip"
+						aria-pressed={genre === name}
+						onclick={() => (genre = genre === name ? null : name)}
+					>
+						{name} <span class="n">{count}</span>
+					</button>
+				{/each}
+			</ScrollRow>
 		</div>
 		<div class="tools">
 			<SearchField placeholder="Search songs, artists, albums" bind:value={query} />
@@ -179,21 +170,6 @@
 <style>
 	.head {
 		padding-block: 1rem 1.5rem;
-	}
-	.phone-genres {
-		display: none;
-	}
-	@media (max-width: 720px) {
-		.head {
-			padding-block: 0.75rem 1rem;
-		}
-		.phone-genres {
-			display: block;
-			margin-bottom: 1.5rem;
-		}
-		.toolbar .genres {
-			display: none;
-		}
 	}
 	h1 {
 		font-size: clamp(2.2rem, 5vw, 3rem);

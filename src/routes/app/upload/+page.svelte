@@ -51,7 +51,7 @@
 
 <section class="head">
 	<div>
-		<h1>Upload</h1>
+		<h1 class="phone-hide">Upload</h1>
 		<p class="sub">
 			MP3s go straight into your library. Titles, artists, genres and album art are read from each
 			file's tags.
