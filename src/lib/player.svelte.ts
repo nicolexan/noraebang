@@ -166,9 +166,31 @@ class Player {
 		void this.#load(at, true);
 	}
 
+	/**
+	 * Recently played is synced to the account (so it follows you between devices); this
+	 * device keeps a copy so the list shows instantly and survives being offline.
+	 */
+	async loadRecent() {
+		try {
+			const { trackIds } = await api<{ trackIds: string[] }>('/recent');
+			this.#setRecent(trackIds);
+		} catch {
+			/* offline: keep this device's copy */
+		}
+	}
+
 	#remember(id: string) {
 		if (this.recent[0] === id) return;
-		this.recent = [id, ...this.recent.filter((r) => r !== id)].slice(0, RECENT_MAX);
+		this.#setRecent([id, ...this.recent.filter((r) => r !== id)]);
+		void api('/recent', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ trackId: id })
+		}).catch(() => {});
+	}
+
+	#setRecent(ids: string[]) {
+		this.recent = ids.slice(0, RECENT_MAX);
 		try {
 			localStorage.setItem(RECENT_KEY, JSON.stringify(this.recent));
 		} catch {

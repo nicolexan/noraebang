@@ -5,6 +5,7 @@
 	import { albums } from '#lib/albums.svelte.ts';
 	import { isSignedIn, login, logout, profile, type Profile } from '#lib/auth.ts';
 	import { library } from '#lib/library.svelte.ts';
+	import { player } from '#lib/player.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
 	import { uploads } from '#lib/uploads.svelte.ts';
 	import AddSongsPanel from '#lib/components/AddSongsPanel.svelte';
@@ -33,6 +34,7 @@
 		void library.load();
 		void playlists.load();
 		void albums.load();
+		void player.loadRecent();
 
 		// Coming back to the tab after a while: refresh lists (and their cover links) if stale.
 		const onVisible = () => {
