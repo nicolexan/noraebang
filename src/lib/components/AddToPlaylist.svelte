@@ -1,50 +1,59 @@
 <script lang="ts">
 	// App-wide "Add to playlist" picker, opened with picker.open(trackIds).
+	// A checklist: tap playlists to add (or, if already ticked, remove) the song(s); it stays
+	// open so several playlists can be picked, then close with Esc or ×.
 	import { playlists } from '#lib/playlists.svelte.ts';
+	import type { Playlist } from '#lib/types.ts';
 	import { picker, toast } from '#lib/ui.svelte.ts';
 	import Cover from './Cover.svelte';
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 
 	let newName = $state('');
-	let busy = $state(false);
+	let creating = $state(false);
+	let pending = $state<Record<string, boolean>>({});
 
 	const open = $derived(picker.trackIds !== null);
-	const count = $derived(picker.trackIds?.length ?? 0);
+	const ids = $derived(picker.trackIds ?? []);
+	const count = $derived(ids.length);
 
 	function close() {
 		picker.close();
 		newName = '';
 	}
 
-	async function addTo(id: string, name: string) {
-		const ids = picker.trackIds;
-		if (!ids || busy) return;
-		busy = true;
+	/** 'all' = every selected song is in it, 'some' = a few are, 'none' = none are. */
+	function membership(p: Playlist): 'all' | 'some' | 'none' {
+		const n = ids.filter((t) => p.trackIds.includes(t)).length;
+		return n === 0 ? 'none' : n === ids.length ? 'all' : 'some';
+	}
+
+	async function toggle(p: Playlist) {
+		if (!count || pending[p.id]) return;
+		const removing = membership(p) === 'all';
+		pending[p.id] = true;
 		try {
-			const added = await playlists.addTracks(id, ids);
-			toast.show(added ? `Added to ${name}` : `Already in ${name}`);
-			close();
+			if (removing) await playlists.removeTracks(p.id, ids);
+			else await playlists.addTracks(p.id, ids);
 		} catch {
-			toast.show(`Couldn't add to ${name}`);
+			toast.show(removing ? `Couldn't remove from ${p.name}` : `Couldn't add to ${p.name}`);
 		} finally {
-			busy = false;
+			pending[p.id] = false;
 		}
 	}
 
 	async function createWith(e: SubmitEvent) {
 		e.preventDefault();
-		const ids = picker.trackIds;
-		if (!ids || !newName.trim() || busy) return;
-		busy = true;
+		const name = newName.trim();
+		if (!count || !name || creating) return;
+		creating = true;
 		try {
-			const p = await playlists.create(newName.trim(), '', ids);
-			toast.show(`Created ${p.name}`);
-			close();
+			await playlists.create(name, '', ids);
+			newName = '';
 		} catch {
 			toast.show("Couldn't create the playlist");
 		} finally {
-			busy = false;
+			creating = false;
 		}
 	}
 </script>
@@ -52,7 +61,7 @@
 <Modal {open} title={count > 1 ? `Add ${count} songs to…` : 'Add to playlist'} onclose={close}>
 	<form class="new" onsubmit={createWith}>
 		<input bind:value={newName} maxlength="100" placeholder="New playlist name" aria-label="New playlist name" />
-		<button class="icon-btn" aria-label="Create playlist" disabled={!newName.trim() || busy}>
+		<button class="icon-btn" aria-label="Create playlist" disabled={!newName.trim() || creating}>
 			<Icon name="plus" size={18} />
 		</button>
 	</form>
@@ -60,19 +69,31 @@
 	{#if playlists.all.length}
 		<ul class="list">
 			{#each playlists.all as p (p.id)}
-				{@const inAll = picker.trackIds?.every((t) => p.trackIds.includes(t))}
+				{@const s = membership(p)}
 				<li>
-					<button class="item" disabled={busy} onclick={() => addTo(p.id, p.name)}>
+					<button
+						class="item"
+						role="checkbox"
+						aria-checked={s === 'all' ? 'true' : s === 'some' ? 'mixed' : 'false'}
+						disabled={pending[p.id]}
+						onclick={() => toggle(p)}
+					>
 						<Cover src={p.coverUrl} size={40} />
 						<span class="name">{p.name}</span>
 						<span class="count">{p.trackIds.length}</span>
-						{#if inAll}<span class="check"><Icon name="check" size={16} /></span>{/if}
+						<span class="box" class:on={s === 'all'} class:some={s === 'some'} aria-hidden="true">
+							{#if s === 'all'}<Icon name="check" size={14} />{:else if s === 'some'}<Icon
+									name="minus"
+									size={14}
+								/>{/if}
+						</span>
 					</button>
 				</li>
 			{/each}
 		</ul>
+		<p class="hint">Tap playlists to add or remove · Esc or × when done</p>
 	{:else}
-		<p class="empty">No playlists yet. Name one above to create it with this song.</p>
+		<p class="empty">No playlists yet. Name one above to create it with {count > 1 ? 'these songs' : 'this song'}.</p>
 	{/if}
 </Modal>
 
@@ -120,6 +141,9 @@
 	.item:hover {
 		box-shadow: var(--raise-sm);
 	}
+	.item:disabled {
+		cursor: progress;
+	}
 	.name {
 		flex: 1;
 		min-width: 0;
@@ -132,9 +156,31 @@
 		color: var(--muted);
 		font-size: 0.85rem;
 	}
-	.check {
-		color: var(--accent);
+	/* Round neumorphic checkbox: inset when empty, filled accent when ticked. */
+	.box {
+		flex: none;
 		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		box-shadow: var(--inset);
+		color: var(--bg);
+		transition: background 0.15s ease;
+	}
+	.box.on,
+	.box.some {
+		background: var(--accent);
+		box-shadow: none;
+	}
+	.box.some {
+		opacity: 0.6;
+	}
+	.hint {
+		margin: -0.5rem 0 0;
+		text-align: center;
+		color: var(--muted);
+		font-size: 0.8rem;
 	}
 	.empty {
 		color: var(--muted);

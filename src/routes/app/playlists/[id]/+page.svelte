@@ -6,7 +6,7 @@
 	import { player } from '#lib/player.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
 	import type { Track } from '#lib/types.ts';
-	import { toast } from '#lib/ui.svelte.ts';
+	import { toast, views } from '#lib/ui.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PlaylistForm from '#lib/components/PlaylistForm.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
@@ -56,6 +56,16 @@
 			player.reorderSource(source, tracks);
 		});
 	}
+
+	// The "add songs" panel belongs to this page: close it when leaving or switching playlists.
+	// (Keyed on the URL's ID, not the playlist object, which is replaced on every edit.)
+	const pageId = $derived(page.params.id);
+	$effect(() => {
+		const id = pageId;
+		return () => {
+			if (views.addSongsTo === id) views.addSongsTo = null;
+		};
+	});
 
 	let editing = $state(false);
 	let uploading = $state(false);
@@ -174,6 +184,15 @@
 				>
 					<Icon name="pin" size={18} />
 				</button>
+				<button
+					class="icon-btn"
+					aria-label="Add songs"
+					title="Add songs from your library"
+					aria-pressed={views.addSongsTo === playlist.id}
+					onclick={() => (views.addSongsTo = views.addSongsTo === playlist.id ? null : playlist.id)}
+				>
+					<Icon name="plus" size={18} />
+				</button>
 				<button class="icon-btn" aria-label="Edit details" title="Edit details" onclick={() => (editing = true)}>
 					<Icon name="edit" size={18} />
 				</button>
@@ -187,8 +206,10 @@
 	{#if tracks.length === 0}
 		<div class="state empty neu">
 			<h2>No songs yet</h2>
-			<p>Add songs from your Library with the ＋ button next to each one.</p>
-			<a class="btn" href="/app">Go to Library</a>
+			<p>Pick songs from your library to fill it up.</p>
+			<button class="btn" onclick={() => (views.addSongsTo = playlist.id)}>
+				<Icon name="plus" size={18} /> Add songs
+			</button>
 		</div>
 	{:else}
 		<TrackList {tracks} onplay={(i) => player.playQueue(tracks, i, { source })} onreorder={reorder}>

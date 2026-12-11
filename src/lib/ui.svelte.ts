@@ -21,10 +21,33 @@ class Toast {
 	}
 }
 
-/** The queue side panel and the full-screen Now Playing view. */
+/** Side panels (queue, "add songs" to a playlist) and the full-screen Now Playing view. */
 class Views {
-	queue = $state(false);
+	#queue = $state(false);
+	#addSongsTo = $state<string | null>(null);
 	nowPlaying = $state(false);
+
+	/** Queue side panel. Only one side panel is open at a time. */
+	get queue() {
+		return this.#queue;
+	}
+	set queue(open: boolean) {
+		this.#queue = open;
+		if (open) this.#addSongsTo = null;
+	}
+
+	/** Playlist ID whose "add songs" panel is open, or null. */
+	get addSongsTo() {
+		return this.#addSongsTo;
+	}
+	set addSongsTo(id: string | null) {
+		this.#addSongsTo = id;
+		if (id) this.#queue = false;
+	}
+
+	get sidePanel() {
+		return this.#queue || this.#addSongsTo !== null;
+	}
 }
 
 export const picker = new Picker();

@@ -112,9 +112,14 @@ class Playlists {
 	}
 
 	removeTrack(id: string, trackId: string) {
+		return this.removeTracks(id, [trackId]);
+	}
+
+	removeTracks(id: string, trackIds: string[]) {
 		const p = this.get(id);
 		if (!p) return Promise.resolve();
-		return this.#optimistic(id, { trackIds: p.trackIds.filter((t) => t !== trackId) });
+		const gone = new Set(trackIds);
+		return this.#optimistic(id, { trackIds: p.trackIds.filter((t) => !gone.has(t)) });
 	}
 
 	/** Save a new song order (from drag-to-reorder). */

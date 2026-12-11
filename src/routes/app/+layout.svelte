@@ -7,6 +7,7 @@
 	import { library } from '#lib/library.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
 	import { uploads } from '#lib/uploads.svelte.ts';
+	import AddSongsPanel from '#lib/components/AddSongsPanel.svelte';
 	import AddToPlaylist from '#lib/components/AddToPlaylist.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import NowPlaying from '#lib/components/NowPlaying.svelte';
@@ -64,7 +65,7 @@
 </svelte:head>
 
 {#if ready}
-	<div class="shell" class:queue-open={views.queue}>
+	<div class="shell" class:queue-open={views.sidePanel}>
 	<header class="top">
 		<a href="/app" class="brand" aria-label="Library">
 			<img class="only-light" src="/img/wordmark-black.webp" alt="" width="720" height="321" />
@@ -126,6 +127,7 @@
 
 	<PlayerBar />
 	<QueuePanel />
+	<AddSongsPanel />
 	<NowPlaying />
 	<AddToPlaylist />
 	<Toast />
