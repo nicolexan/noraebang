@@ -61,8 +61,8 @@
 	>
 		<header>
 			<div class="tabs" role="tablist" aria-label="Queue views">
-				<button role="tab" aria-selected={tab === 'queue'} onclick={() => (tab = 'queue')}>Queue</button>
-				<button role="tab" aria-selected={tab === 'recent'} onclick={() => (tab = 'recent')}>
+				<button class="chip" role="tab" aria-selected={tab === 'queue'} onclick={() => (tab = 'queue')}>Queue</button>
+				<button class="chip" role="tab" aria-selected={tab === 'recent'} onclick={() => (tab = 'recent')}>
 					Recently played
 				</button>
 			</div>
@@ -193,37 +193,16 @@
 		justify-content: space-between;
 		padding: 1.1rem 1.1rem 0.5rem 1.4rem;
 	}
-	/* Queue / Recently played tabs, underlined in the accent colour like Spotify's. */
+	/* Queue / Recently played tabs: the same pill chips as the header nav. */
 	.tabs {
 		display: flex;
-		gap: 1.1rem;
+		gap: 0.6rem;
 		min-width: 0;
+		padding: 0.3rem 0;
 	}
-	.tabs button {
-		position: relative;
-		padding: 0.35rem 0 0.5rem;
-		border: 0;
-		background: none;
-		color: var(--muted);
-		font: 700 0.95rem var(--font-body);
-		white-space: nowrap;
-		cursor: pointer;
-	}
-	.tabs button:hover {
-		color: var(--text);
-	}
-	.tabs button[aria-selected='true'] {
-		color: var(--text);
-	}
-	.tabs button[aria-selected='true']::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		height: 3px;
-		border-radius: 3px;
-		background: var(--accent);
+	/* A touch less side padding so both fit beside the close button in the narrow panel. */
+	.tabs .chip {
+		padding-inline: 0.85rem;
 	}
 	/* Recently played never scrolls: it shows only what fits. */
 	.scroll.fit {

@@ -222,7 +222,8 @@ select {
 	box-shadow: var(--raise-sm);
 }
 .chip[aria-pressed='true'],
-.chip[aria-current='page'] {
+.chip[aria-current='page'],
+.chip[aria-selected='true'] {
 	color: var(--accent);
 	box-shadow: var(--inset);
 }

@@ -14,7 +14,7 @@ type StreamLink = { url: string; expiresAt: number };
 const LINK_MARGIN_MS = 5 * 60 * 1000;
 const VOLUME_KEY = 'noraebang:volume';
 const RECENT_KEY = 'noraebang:recent';
-const RECENT_MAX = 50; // the panel only shows as many as fit on screen; keep a few spare
+const RECENT_MAX = 30; // the panel only shows as many as fit on screen; keep a few spare
 const RESTART_THRESHOLD_S = 3; // "previous" restarts the song if we're past this point
 
 /** Fisher–Yates shuffle (returns a new array). */
