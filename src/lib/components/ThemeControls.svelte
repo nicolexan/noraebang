@@ -27,7 +27,7 @@
 		title={editor.mode ? 'Done editing' : 'Edit songs and albums'}
 		onclick={() => {
 			editor.toggleMode();
-			toast.show(editor.mode ? 'Edit mode: pick a song or album to edit' : 'Edit mode off');
+			toast.show(editor.mode ? 'Edit Mode On' : 'Edit Mode Off');
 		}}
 	>
 		<Icon name="edit" size={18} />

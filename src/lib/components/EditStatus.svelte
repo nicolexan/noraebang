@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Small status pill while edited songs are saved in the background: "Saving 3/12", then
-	// "Saved", or what failed with a retry. Sits in the corner so it never blocks the app.
+	// "Saved", or what failed with a retry. Sits where toasts pop up (just above one if both show).
 	import { fly } from 'svelte/transition';
 	import { edits } from '#lib/edits.svelte.ts';
+	import { toast } from '#lib/ui.svelte.ts';
 	import Icon from './Icon.svelte';
 
 	const failed = $derived(edits.failed.length);
@@ -10,7 +11,7 @@
 </script>
 
 {#if edits.total > 0}
-	<div class="pill neu" role="status" aria-live="polite" transition:fly={{ y: 12, duration: 180 }}>
+	<div class="pill neu" class:above-toast={toast.message} role="status" aria-live="polite" transition:fly={{ y: 12, duration: 180 }}>
 		{#if edits.busy}
 			<span class="spinner" aria-hidden="true"></span>
 			<span>
@@ -33,8 +34,10 @@
 <style>
 	.pill {
 		position: fixed;
-		left: 1rem;
-		bottom: calc(var(--player-h, 6rem) + 2rem);
+		left: 50%;
+		translate: -50% 0;
+		bottom: 8.5rem; /* same spot as toasts, above the player bar */
+		transition: bottom 0.2s ease;
 		z-index: 20;
 		display: flex;
 		align-items: center;
@@ -45,6 +48,9 @@
 		font-weight: 600;
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
+	}
+	.pill.above-toast {
+		bottom: 12rem;
 	}
 	.spinner {
 		width: 14px;
