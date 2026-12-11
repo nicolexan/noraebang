@@ -22,7 +22,9 @@
 		| 'trash'
 		| 'image'
 		| 'check'
-		| 'upload';
+		| 'upload'
+		| 'chevron-left'
+		| 'chevron-right';
 </script>
 
 <script lang="ts">
@@ -88,5 +90,9 @@
 		<path d="m5 12 5 5 9-10" />
 	{:else if name === 'upload'}
 		<path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+	{:else if name === 'chevron-left'}
+		<path d="m15 6-6 6 6 6" />
+	{:else if name === 'chevron-right'}
+		<path d="m9 6 6 6-6 6" />
 	{/if}
 </svg>

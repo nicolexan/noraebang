@@ -7,6 +7,7 @@
 	import type { Track } from '#lib/types.ts';
 	import { picker } from '#lib/ui.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import ScrollRow from '#lib/components/ScrollRow.svelte';
 	import SearchField from '#lib/components/SearchField.svelte';
 	import Sleeve from '#lib/components/Sleeve.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
@@ -121,17 +122,19 @@
 	</div>
 {:else}
 	<div class="toolbar">
-		<div class="genres" role="group" aria-label="Filter by genre">
-			<button class="chip" aria-pressed={genre === null} onclick={() => (genre = null)}>All</button>
-			{#each genres as [name, count] (name)}
-				<button
-					class="chip"
-					aria-pressed={genre === name}
-					onclick={() => (genre = genre === name ? null : name)}
-				>
-					{name} <span class="n">{count}</span>
-				</button>
-			{/each}
+		<div class="genres">
+			<ScrollRow label="Filter by genre">
+				<button class="chip" aria-pressed={genre === null} onclick={() => (genre = null)}>All</button>
+				{#each genres as [name, count] (name)}
+					<button
+						class="chip"
+						aria-pressed={genre === name}
+						onclick={() => (genre = genre === name ? null : name)}
+					>
+						{name} <span class="n">{count}</span>
+					</button>
+				{/each}
+			</ScrollRow>
 		</div>
 		<div class="tools">
 			<SearchField placeholder="Search songs, artists, albums" bind:value={query} />
@@ -188,23 +191,10 @@
 		gap: 1rem;
 		margin-bottom: 1.25rem;
 	}
-	/* One scrollable line of genre chips; faded at the edge so overflow is obvious. */
+	/* One line of genre chips; ScrollRow adds the arrows when it overflows. */
 	.genres {
 		flex: 1;
 		min-width: 0;
-		display: flex;
-		gap: 0.6rem;
-		overflow-x: auto;
-		padding: 0.5rem 0.5rem 0.75rem;
-		margin: -0.5rem -0.5rem -0.75rem;
-		scrollbar-width: thin;
-		mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
-	}
-	.genres .chip {
-		flex: none;
-	}
-	.genres .chip:last-child {
-		margin-right: 1.5rem;
 	}
 	.tools {
 		display: flex;
