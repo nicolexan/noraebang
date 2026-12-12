@@ -177,7 +177,7 @@
 
 	/* Same cover grid as the Albums and Playlists pages (.cover-grid in app.css). */
 	.pinned {
-		margin-bottom: 2.5rem;
+		margin-bottom: 1.25rem;
 	}
 	/* Phones (no page title): the same gap above the pinned covers as below them. */
 	@media (max-width: 720px), (max-height: 520px) {

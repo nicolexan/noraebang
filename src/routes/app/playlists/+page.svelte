@@ -147,15 +147,12 @@
 		font-size: clamp(2.2rem, 5vw, 3rem);
 	}
 	.pinned {
-		margin-bottom: 2.5rem;
+		margin-bottom: 1.25rem;
 	}
 	/* Phones (no page title): the same gap above the pinned covers as below them. */
 	@media (max-width: 720px), (max-height: 520px) {
 		.pinned {
 			margin-top: 2.5rem;
-		}
-		.toolbar {
-			margin-top: 1rem;
 		}
 	}
 	/* Search, then New playlist and the grid/list switch. */

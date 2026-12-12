@@ -85,7 +85,7 @@
 	.downloads {
 		display: grid;
 		gap: 1rem;
-		margin-bottom: 2.5rem;
+		margin-block: 2.5rem; /* room under the top bar, and before Upload */
 	}
 	header {
 		display: flex;

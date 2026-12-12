@@ -85,10 +85,15 @@
 	ondrop={onDrop}
 >
 	<span class="drop-icon"><Icon name="upload" size={30} /></span>
-	<p class="drop-title">Drop MP3s or album folders here</p>
+	<!-- In the Android app there's nothing to drop, and phones pick files, not folders. -->
+	{#if !downloads.available}
+		<p class="drop-title">Drop MP3s or album folders here</p>
+	{/if}
 	<div class="pick">
 		<button class="btn" onclick={() => fileInput?.click()}>Choose files</button>
-		<button class="btn" onclick={() => folderInput?.click()}>Choose a folder</button>
+		{#if !downloads.available}
+			<button class="btn" onclick={() => folderInput?.click()}>Choose a folder</button>
+		{/if}
 	</div>
 	<input bind:this={fileInput} type="file" accept=".mp3,audio/mpeg" multiple hidden onchange={onPicked} />
 	<input bind:this={folderInput} type="file" webkitdirectory multiple hidden onchange={onPicked} />

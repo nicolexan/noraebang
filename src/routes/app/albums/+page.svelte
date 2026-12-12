@@ -148,15 +148,12 @@
 		margin-top: 0.25rem;
 	}
 	.pinned {
-		margin-bottom: 2.5rem;
+		margin-bottom: 1.25rem;
 	}
 	/* Phones (no page title): the same gap above the pinned covers as below them. */
 	@media (max-width: 720px), (max-height: 520px) {
 		.pinned {
 			margin-top: 2.5rem;
-		}
-		.toolbar {
-			margin-top: 1rem;
 		}
 	}
 	/* Like the Library: genre chips, then search · sort · view (stacked on narrow screens). */
