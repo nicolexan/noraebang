@@ -7,6 +7,7 @@
  * ahead of time, and an expired link is replaced transparently (resuming where it was).
  */
 import { api } from './api';
+import { downloads } from './downloads.svelte';
 import * as session from './media-session';
 import type { Track } from './types';
 
@@ -355,6 +356,9 @@ class Player {
 	}
 
 	async #link(track: Track): Promise<string> {
+		// Downloaded to the phone: play the file (works offline, no streaming link needed).
+		const local = downloads.localUrl(track.id);
+		if (local) return local;
 		const cached = this.#links.get(track.id);
 		if (cached && cached.expiresAt - Date.now() > LINK_MARGIN_MS) return cached.url;
 		const { url, expiresIn } = await api<{ url: string; expiresIn: number }>(

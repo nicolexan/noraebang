@@ -41,7 +41,9 @@
 		| 'repeat'
 		| 'repeat-one'
 		| 'grid'
-		| 'funnel';
+		| 'funnel'
+		| 'cloud'
+		| 'downloaded';
 </script>
 
 <script lang="ts">
@@ -148,6 +150,11 @@
 		<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
 	{:else if name === 'library'}
 		<path d="M5 4v16M10 4v16M14.5 4.5l5 15" />
+	{:else if name === 'cloud'}
+		<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5Z" />
+	{:else if name === 'downloaded'}
+		<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" />
+		<path d="M12 7.5v8M8.5 12.5 12 16l3.5-3.5" stroke="var(--bg)" stroke-width="2" />
 	{:else if name === 'funnel'}
 		<path d="M4 5h16l-6.2 7.4V18l-3.6 1.8v-7.4Z" />
 	{:else if name === 'grid'}

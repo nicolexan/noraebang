@@ -7,6 +7,7 @@
 	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
+	import { downloads } from '#lib/downloads.svelte.ts';
 	import { uploads } from '#lib/uploads.svelte.ts';
 	import AddSongsPanel from '#lib/components/AddSongsPanel.svelte';
 	import AddToPlaylist from '#lib/components/AddToPlaylist.svelte';
@@ -54,8 +55,14 @@
 		{ id: 'albums', href: '/app/albums', label: 'Albums', icon: 'disc' },
 		{ id: 'playlists', href: '/app/playlists', label: 'Playlists', icon: 'list' }
 	] as const;
-	// Phones: the same sections (plus Upload) as a tab bar along the bottom.
-	const TABS = [...SECTIONS, { id: 'upload', href: '/app/upload', label: 'Upload', icon: 'upload' }] as const;
+	// Phones: the same sections (plus Upload) as a tab bar along the bottom. In the Android app
+	// Upload is "Cloud": downloads to the phone and uploads, together.
+	const TABS = [
+		...SECTIONS,
+		downloads.available
+			? ({ id: 'upload', href: '/app/upload', label: 'Cloud', icon: 'cloud' } as const)
+			: ({ id: 'upload', href: '/app/upload', label: 'Upload', icon: 'upload' } as const)
+	];
 
 	const section = $derived.by(() => {
 		const path = page.url.pathname;
@@ -152,7 +159,7 @@
 			<a href={tab.href} aria-current={section === tab.id ? 'page' : undefined}>
 				<span class="tab-icon">
 					<Icon name={tab.icon} size={22} />
-					{#if tab.id === 'upload' && uploads.active}<span class="dot" aria-hidden="true"></span>{/if}
+					{#if tab.id === 'upload' && (uploads.active || downloads.active)}<span class="dot" aria-hidden="true"></span>{/if}
 				</span>
 				<span>{tab.label}</span>
 			</a>

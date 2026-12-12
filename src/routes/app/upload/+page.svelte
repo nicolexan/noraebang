@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { downloads } from '#lib/downloads.svelte.ts';
 	import { filesFromDrop, isMp3, uploads, type UploadItem } from '#lib/uploads.svelte.ts';
+	import CloudDownloads from '#lib/components/CloudDownloads.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
 	let dragging = $state(false);
@@ -46,11 +48,19 @@
 </script>
 
 <svelte:head>
-	<title>Upload · noraebang</title>
+	<title>{downloads.available ? 'Cloud' : 'Upload'} · noraebang</title>
 </svelte:head>
+
+<!-- Android app: this is the "Cloud" tab: what's downloaded to the phone, then uploading. -->
+{#if downloads.available}
+	<CloudDownloads />
+{/if}
 
 <section class="head">
 	<div>
+		{#if downloads.available}
+			<h2 class="upload-title">Upload</h2>
+		{/if}
 		<h1 class="phone-hide">Upload</h1>
 		<p class="sub">
 			MP3s go straight into your library. Titles, artists, genres and album art are read from each
@@ -129,6 +139,10 @@
 {/if}
 
 <style>
+	.upload-title {
+		font-size: 1.6rem;
+		margin-bottom: 0.4rem;
+	}
 	.head {
 		padding-block: 1rem 1.5rem;
 	}

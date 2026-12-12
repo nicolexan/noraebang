@@ -14,11 +14,18 @@
 - [x] App icon + splash screen from the noraebang logo (`scripts/android-icons.py`).
 - [x] Sign-in through the system browser with the `noraebang://callback` deep link (test on phone).
 - [x] Background playback + lock-screen controls (`@capgo/capacitor-media-session`, test on phone).
-- [ ] Offline downloads, with a Storage screen to see sizes and remove them easily.
-- [ ] Maybe: Android Auto. Needs a native media browser service (browse playlists/albums on the car
-  screen) and native playback (ExoPlayer), since the car can start music without the app open.
-  Sideloaded apps also need "unknown sources" on in Android Auto's developer settings.
-  (Bluetooth car audio already works: title, artist and controls via the media session.)
+- [x] Offline downloads by album/playlist (cloud button on their pages), with a "Cloud" tab showing
+  what's on the phone and its size (test on phone).
+- [x] Offline cover art: saved with each downloaded album/playlist (test on phone).
+- [ ] Android Auto, in phases:
+  1. Native playback: Media3 `MediaLibraryService` + ExoPlayer, controlled from the app through a small
+     Capacitor plugin (player.svelte.ts gets a web `<audio>` backend and a native one). Replaces the
+     media-session plugin + wake-lock workaround; also the base for downloads.
+  2. Android Auto: hand the sign-in tokens to native (stored securely, refreshed there), a browse tree
+     (Recently played · Playlists · Albums · Library), stream links fetched as songs play, manifest
+     entries + a small monochrome car icon.
+  3. Test with the Desktop Head Unit (Android SDK), then in the car (Android Auto developer mode →
+     "Unknown sources", since the app is sideloaded). Later: "Hey Google, play … on noraebang".
 - [ ] Build a signed APK and install it with `adb`.
 
 ## Last: second listener

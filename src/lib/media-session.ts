@@ -75,11 +75,32 @@ export function setActionHandlers(handlers: [Action, Handler][]) {
 	}
 }
 
+/** A cover saved on the phone, as a data: URL: the native lock screen can't open the app's
+ * local file addresses, but it can decode image data. */
+async function asDataUrl(url: string): Promise<string> {
+	const blob = await (await fetch(url)).blob();
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(String(reader.result));
+		reader.onerror = () => reject(reader.error);
+		reader.readAsDataURL(blob);
+	});
+}
+
 export function setMetadata(m: Metadata) {
 	const artwork = m.artUrl ? [{ src: m.artUrl, sizes: '512x512' }] : [];
 	const app = native();
 	if (app) {
-		quietly(app.then(({ plugin: ms }) => ms.setMetadata({ title: m.title, artist: m.artist, album: m.album, artwork })));
+		const text = { title: m.title, artist: m.artist, album: m.album };
+		quietly(
+			app.then(async ({ plugin: ms }) => {
+				let art = artwork;
+				if (m.artUrl?.includes('/_capacitor_file_')) {
+					art = [{ src: await asDataUrl(m.artUrl).catch(() => ''), sizes: '512x512' }].filter((a) => a.src);
+				}
+				await ms.setMetadata({ ...text, artwork: art });
+			})
+		);
 		return;
 	}
 	const ms = web();

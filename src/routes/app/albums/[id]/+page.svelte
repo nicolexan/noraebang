@@ -5,6 +5,7 @@
 	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
 	import { editor, picker, toast } from '#lib/ui.svelte.ts';
+	import DownloadButton from '#lib/components/DownloadButton.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
 	import Vinyl from '#lib/components/Vinyl.svelte';
@@ -97,6 +98,7 @@
 				>
 					<Icon name="pin" size={18} />
 				</button>
+				<DownloadButton kind="album" id={album.id} title={album.title} subtitle={album.artist} {tracks} />
 				<button
 					class="icon-btn"
 					aria-label="Add album to a playlist"

@@ -3,6 +3,7 @@
  * nothing extra to store, except which albums you've pinned, which is saved via the API.
  */
 import { api } from './api';
+import { readOffline, saveOffline } from './offline';
 import { library } from './library.svelte';
 import type { Track } from './types';
 
@@ -103,8 +104,10 @@ class Albums {
 			const { albums } = await api<{ albums: Pin[] }>('/albums/pins');
 			this.pins = albums;
 			this.#loaded = true;
+			saveOffline('albumPins', albums);
 		} catch {
-			/* pins are a nicety; the albums themselves still work */
+			// Pins are a nicety; offline (Android app) use the copy saved on the phone.
+			if (!this.#loaded) this.pins = readOffline<Pin[]>('albumPins') ?? this.pins;
 		}
 	}
 

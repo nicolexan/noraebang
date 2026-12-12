@@ -7,6 +7,7 @@
 	import { playlists } from '#lib/playlists.svelte.ts';
 	import type { Track } from '#lib/types.ts';
 	import { toast, views } from '#lib/ui.svelte.ts';
+	import DownloadButton from '#lib/components/DownloadButton.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PlaylistForm from '#lib/components/PlaylistForm.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
@@ -184,6 +185,14 @@
 				>
 					<Icon name="pin" size={18} />
 				</button>
+				<DownloadButton
+					kind="playlist"
+					id={playlist.id}
+					title={playlist.name}
+					subtitle="{tracks.length} songs"
+					{tracks}
+					cover={playlist.coverUrl}
+				/>
 				<button
 					class="icon-btn"
 					aria-label="Add songs"
@@ -379,6 +388,18 @@
 		/* The cover itself is centred; its record just peeks out to the right. */
 		.cover-btn {
 			margin-right: 0;
+		}
+		/* Seven buttons: a little smaller so they fit on one row. */
+		.actions {
+			gap: 0.6rem;
+		}
+		.actions .icon-btn {
+			width: 2.5rem;
+			height: 2.5rem;
+		}
+		.actions .icon-btn.big {
+			width: 3.4rem;
+			height: 3.4rem;
 		}
 		.info {
 			justify-items: center;

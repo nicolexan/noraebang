@@ -1,4 +1,6 @@
 import { api } from './api';
+import { downloads } from './downloads.svelte';
+import { readOffline, saveOffline } from './offline';
 import type { Track } from './types';
 
 // Cover-art links from the API expire after a few hours; reload the list well before that.
@@ -18,6 +20,12 @@ export function sortTracks(tracks: Track[]): Track[] {
 	);
 }
 
+/** A cover downloaded to the phone (Android app) replaces its online link. */
+function localize(t: Track): Track {
+	const local = downloads.localArt(t.artUrl);
+	return local ? { ...t, artUrl: local } : t;
+}
+
 class Library {
 	tracks = $state<Track[]>([]);
 	loading = $state(false);
@@ -26,6 +34,25 @@ class Library {
 	overlay: ((t: Track) => Track) | null = null;
 	#loadedAt = 0;
 	#inflight: Promise<void> | null = null;
+
+	constructor() {
+		downloads.artListeners.add((removed) => {
+			if (!removed) {
+				this.tracks = this.tracks.map(localize);
+				return;
+			}
+			// A saved cover was deleted: rebuild from the copy on the phone (right away, works
+			// offline), then fetch fresh links from the server.
+			const saved = readOffline<Track[]>('tracks');
+			if (saved) this.#show(saved);
+			void this.load(true);
+		});
+	}
+
+	#show(tracks: Track[]) {
+		const shown = tracks.map(localize);
+		this.tracks = sortTracks(this.overlay ? shown.map(this.overlay) : shown);
+	}
 
 	get loaded() {
 		return this.#loadedAt > 0;
@@ -46,10 +73,17 @@ class Library {
 		this.error = null;
 		try {
 			const { tracks } = await api<{ tracks: Track[] }>('/tracks');
-			this.tracks = sortTracks(this.overlay ? tracks.map(this.overlay) : tracks);
+			this.#show(tracks);
 			this.#loadedAt = Date.now();
+			saveOffline('tracks', tracks);
 		} catch (err) {
 			this.error = err instanceof Error ? err.message : 'Could not load your library.';
+			// No connection (Android app): show the copy saved on the phone instead.
+			const saved = this.loaded ? null : readOffline<Track[]>('tracks');
+			if (saved) {
+				this.#show(saved);
+				this.#loadedAt = Date.now() - STALE_AFTER_MS + 60_000; // offline copy: try the server again in a minute
+			}
 		} finally {
 			this.loading = false;
 		}
@@ -57,7 +91,7 @@ class Library {
 
 	/** Swap in new versions of some songs (after editing their details). */
 	replace(updated: Track[]) {
-		const byId = new Map(updated.map((t) => [t.id, t]));
+		const byId = new Map(updated.map((t) => [t.id, localize(t)]));
 		this.tracks = sortTracks(this.tracks.map((t) => byId.get(t.id) ?? t));
 	}
 

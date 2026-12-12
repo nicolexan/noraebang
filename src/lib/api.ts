@@ -1,4 +1,4 @@
-import { getIdToken, login, refresh } from './auth';
+import { getIdToken, isSignedIn, login, refresh } from './auth';
 import { config } from './config';
 
 export class ApiError extends Error {
@@ -12,6 +12,10 @@ export class ApiError extends Error {
 
 const returnHere = () => location.pathname + location.search;
 
+/** No token, but still signed in: the refresh couldn't reach the server (offline), not an
+ * expired session, so don't send the user off to sign in (downloads keep playing). */
+const offline = () => new ApiError(0, "Can't reach noraebang right now. Check your connection.");
+
 /** Call the noraebang API as the signed-in user. Signs in again if the session has ended. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 	const send = (token: string) =>
@@ -21,12 +25,18 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 		});
 
 	const token = await getIdToken();
-	if (!token) return login(returnHere());
+	if (!token) {
+		if (isSignedIn()) throw offline();
+		return login(returnHere());
+	}
 
 	let res = await send(token);
 	if (res.status === 401) {
 		const session = await refresh();
-		if (!session) return login(returnHere());
+		if (!session) {
+			if (isSignedIn()) throw offline();
+			return login(returnHere());
+		}
 		res = await send(session.idToken);
 	}
 

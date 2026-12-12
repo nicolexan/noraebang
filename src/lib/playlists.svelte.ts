@@ -1,4 +1,6 @@
 import { api } from './api';
+import { downloads } from './downloads.svelte';
+import { readOffline, saveOffline } from './offline';
 import { resizeCover } from './image';
 import type { Playlist } from './types';
 
@@ -9,6 +11,12 @@ type Editable = Partial<Pick<Playlist, 'name' | 'description' | 'pinned' | 'trac
 	coverKey?: string | null;
 };
 
+/** A playlist cover downloaded to the phone (Android app) replaces its online link. */
+function localize(p: Playlist): Playlist {
+	const local = downloads.localArt(p.coverUrl);
+	return local ? { ...p, coverUrl: local } : p;
+}
+
 class Playlists {
 	items = $state<Playlist[]>([]);
 	/** Your own order (playlist IDs), dragged into place on the Playlists page. */
@@ -17,6 +25,19 @@ class Playlists {
 	error = $state<string | null>(null);
 	#loadedAt = 0;
 	#inflight: Promise<void> | null = null;
+
+	constructor() {
+		downloads.artListeners.add((removed) => {
+			if (!removed) {
+				this.items = this.items.map(localize);
+				return;
+			}
+			// A saved cover was deleted: back to the phone's copy of the list, then fresh links.
+			const saved = readOffline<{ playlists: Playlist[] }>('playlists');
+			if (saved) this.items = saved.playlists.map(localize);
+			void this.load(true);
+		});
+	}
 
 	/** In your order. Playlists you haven't placed yet (e.g. new ones) come first, newest first. */
 	all = $derived.by(() => {
@@ -60,11 +81,19 @@ class Playlists {
 			const { playlists, order } = await api<{ playlists: Playlist[]; order?: string[] }>(
 				'/playlists'
 			);
-			this.items = playlists;
+			this.items = playlists.map(localize);
 			this.order = order ?? [];
 			this.#loadedAt = Date.now();
+			saveOffline('playlists', { playlists, order: this.order });
 		} catch (err) {
 			this.error = err instanceof Error ? err.message : 'Could not load playlists.';
+			// No connection (Android app): show the copy saved on the phone instead.
+			const saved = this.loaded ? null : readOffline<{ playlists: Playlist[]; order: string[] }>('playlists');
+			if (saved) {
+				this.items = saved.playlists.map(localize);
+				this.order = saved.order;
+				this.#loadedAt = Date.now() - STALE_AFTER_MS + 60_000; // offline copy: try the server again in a minute
+			}
 		} finally {
 			this.loading = false;
 		}
@@ -87,7 +116,7 @@ class Playlists {
 	}
 
 	#replace(updated: Playlist) {
-		this.items = this.items.map((p) => (p.id === updated.id ? updated : p));
+		this.items = this.items.map((p) => (p.id === updated.id ? localize(updated) : p));
 	}
 
 	async create(name: string, description = '', trackIds: string[] = []): Promise<Playlist> {

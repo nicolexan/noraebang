@@ -219,8 +219,7 @@
 			display: block;
 		}
 		.center :global(.seek),
-		.center :global(.controls .small),
-		.center :global(.controls .prev) {
+		.center :global(.controls .small) {
 			display: none;
 		}
 		.center :global(.controls) {
