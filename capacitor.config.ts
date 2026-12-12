@@ -10,6 +10,14 @@ const config: CapacitorConfig = {
 		androidScheme: 'https',
 		// Open straight into the library, not the public landing page.
 		appStartPath: '/app'
+	},
+	plugins: {
+		// Draw edge to edge, behind the status and navigation bars (the app's own background shows
+		// there); the page pads itself with the safe-area insets (--sa-* in app.css).
+		SystemBars: {
+			insetsHandling: 'css',
+			initialViewportFitValueHint: 'cover'
+		}
 	}
 };
 

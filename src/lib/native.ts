@@ -55,3 +55,14 @@ export async function startNative(): Promise<void> {
 	const launch = await App.getLaunchUrl();
 	if (launch?.url) await handleLink(launch.url);
 }
+
+/** Status/navigation bar icons: light on the dark theme, dark on the light one. */
+export async function setSystemBarsDark(dark: boolean): Promise<void> {
+	if (!isNative()) return;
+	try {
+		const { SystemBars, SystemBarsStyle } = await import('@capacitor/core');
+		await SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+	} catch {
+		/* older app build without the plugin */
+	}
+}

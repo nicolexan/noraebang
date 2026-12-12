@@ -197,7 +197,9 @@
 	@media (max-width: 720px), (max-height: 520px) {
 		.bar {
 			bottom: calc(var(--nav-h) + 0.5rem);
-			width: calc(100% - 1rem);
+			/* centred between the safe areas (a sideways phone's camera / navigation buttons) */
+			left: calc(50% + (var(--sa-left) - var(--sa-right)) / 2);
+			width: calc(100% - 1rem - var(--sa-left) - var(--sa-right));
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: 0.5rem;
 			padding: 0.45rem 0.55rem 0.65rem;

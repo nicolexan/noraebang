@@ -374,9 +374,11 @@
 			grid-template-columns: 1fr;
 			justify-items: center;
 			text-align: center;
+			padding-top: 3.75rem; /* about a button's height more room under the top bar */
 		}
+		/* The cover itself is centred; its record just peeks out to the right. */
 		.cover-btn {
-			margin-right: 3rem;
+			margin-right: 0;
 		}
 		.info {
 			justify-items: center;

@@ -1,8 +1,8 @@
 <script lang="ts">
 	// Full-screen Now Playing: a turntable whose record (with the album art as its label) spins
 	// while music plays, and whose tonearm swings onto the record.
-	// A phone held sideways gets a "display" layout instead: the sleeve with the record sliding
-	// out from behind it, sized to the screen (no scrolling).
+	// A phone held sideways gets a "display" layout instead: the same turntable with the album
+	// sleeve leaning beside it, the title up top, sized to the screen (no scrolling).
 	import { fade } from 'svelte/transition';
 	import { player } from '#lib/player.svelte.ts';
 	import { describeSource } from '#lib/sources.ts';
@@ -38,6 +38,25 @@
 
 <svelte:window onkeydown={onKey} />
 
+<!-- The record player itself: the same in both layouts (sized by --size). -->
+{#snippet turntable(art: string | undefined)}
+	<div class="deck" aria-hidden="true">
+		<div class="platter">
+			<div class="record"><Vinyl {art} spinning={player.playing} spindle={false} /></div>
+		</div>
+
+		<div class="arm-base"></div>
+		<div class="arm" class:down={armDown}>
+			<span class="weight"></span>
+			<span class="rod"></span>
+			<span class="head"></span>
+		</div>
+		<div class="arm-cap"></div>
+
+		<span class="led" class:on={player.playing}></span>
+	</div>
+{/snippet}
+
 {#if views.nowPlaying && t}
 	<div class="screen" role="dialog" aria-modal="true" aria-label="Now Playing" transition:fade={{ duration: 180 }}>
 		<header>
@@ -52,6 +71,7 @@
 					<strong>your queue</strong>
 				{/if}
 			</p>
+			<p class="h-caption"><strong>{t.title}</strong> · {player.error ?? t.artist}</p>
 			<button
 				class="icon-btn"
 				aria-label="Queue"
@@ -71,21 +91,7 @@
 				use:swipe={swipes}
 				onclick={() => player.toggle()}
 			>
-			<div class="deck" aria-hidden="true">
-				<div class="platter">
-					<div class="record"><Vinyl art={t.artUrl} spinning={player.playing} spindle={false} /></div>
-				</div>
-
-				<div class="arm-base"></div>
-				<div class="arm" class:down={armDown}>
-					<span class="weight"></span>
-					<span class="rod"></span>
-					<span class="head"></span>
-				</div>
-				<div class="arm-cap"></div>
-
-				<span class="led" class:on={player.playing}></span>
-			</div>
+			{@render turntable(t.artUrl)}
 			</button>
 
 			<div class="info">
@@ -108,7 +114,6 @@
 				use:swipe={swipes}
 				onclick={() => player.toggle()}
 			>
-				<span class="disc"><Vinyl art={t.artUrl} spinning={player.playing} spindle={false} /></span>
 				<span class="sleeve">
 					{#if t.artUrl}
 						<img src={t.artUrl} alt="" />
@@ -116,13 +121,8 @@
 						<Icon name="disc" size={56} />
 					{/if}
 				</span>
-				<span class="d-arm" class:down={armDown}>
-					<span class="d-rod"></span>
-					<span class="d-head"></span>
-				</span>
-				<span class="d-pivot"></span>
+				<span class="player">{@render turntable(t.artUrl)}</span>
 			</button>
-			<p class="caption"><strong>{t.title}</strong> · {player.error ?? t.artist}</p>
 		</div>
 	</div>
 {/if}
@@ -136,13 +136,15 @@
 		grid-template-rows: auto minmax(0, 1fr);
 		background: var(--bg);
 		overflow-y: auto;
+		/* edge to edge: keep clear of the status bar, camera cutout and gesture bar */
+		padding: var(--sa-top) var(--sa-right) var(--sa-bottom) var(--sa-left);
 	}
 	header {
 		display: grid;
 		grid-template-columns: auto 1fr auto;
 		align-items: center;
 		gap: 1rem;
-		padding: max(1rem, env(safe-area-inset-top)) 1.25rem 0.5rem;
+		padding: 1rem 1.25rem 0.5rem;
 	}
 	header .icon-btn {
 		width: 2.75rem;
@@ -361,142 +363,93 @@
 		}
 	}
 	/* ---------------------------------------------------------------- sideways phone
-	   The sleeve on the left, just overlapping the record beside it, with the tonearm on it,
-	   all sized from the screen height (--s) so it fits without scrolling. */
-	.display {
+	   Top row: close · title · queue. Below, centred: the album sleeve leaning (tilted) beside the
+	   same turntable as portrait. --D is the turntable's width; everything is sized from it. */
+	.display,
+	.h-caption {
 		display: none;
+	}
+	.from,
+	.h-caption {
+		grid-area: 1 / 2;
 	}
 	@media (orientation: landscape) and (max-height: 560px) {
 		.screen {
-			grid-template-rows: minmax(0, 1fr);
 			overflow: hidden;
 		}
 		header {
-			position: absolute;
-			inset: 0 0 auto;
-			z-index: 2;
-			padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0;
+			padding: 0.75rem 1rem 0;
 		}
-		.from {
-			visibility: hidden;
-		}
+		.from,
 		.stage {
 			display: none;
 		}
+		.h-caption {
+			display: block;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			text-align: center;
+			color: var(--muted);
+			font-size: 0.95rem;
+		}
+		.h-caption strong {
+			color: var(--text);
+		}
 		.display {
-			--s: min(66dvh, 38vw);
-			position: relative;
+			/* fits the height left under the top row, and the width (sleeve + turntable = 1.7 D) */
+			--D: min((100dvh - var(--sa-top) - var(--sa-bottom) - 6rem) / 0.92, (100vw - var(--sa-left) - var(--sa-right) - 3rem) / 1.7);
 			display: grid;
-			place-items: center; /* the record player itself is centred; the caption hangs below */
-			height: 100dvh;
+			place-items: center;
+			min-height: 0;
 		}
 		.set {
 			position: relative;
-			width: calc(var(--s) * 2);
-			height: var(--s);
+			width: calc(var(--D) * 1.72);
+			height: calc(var(--D) * 0.92);
 			padding: 0;
 			border: 0;
 			background: none;
+			color: inherit;
 			cursor: pointer;
 			-webkit-tap-highlight-color: transparent;
 			touch-action: pan-y; /* sideways swipes are ours (see use:swipe) */
 			transition: translate 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); /* spring back */
 		}
+		/* The turntable, exactly as in portrait, on the right. */
+		.player {
+			position: absolute;
+			right: 0;
+			top: 0;
+		}
+		.player .deck {
+			--size: var(--D);
+		}
+		/* The sleeve (0.78 D), tilted 10° to the left, centred on the turntable's height. Placed so
+		   only its top corner reaches over the record and it never hides the indicator light. */
 		.sleeve {
 			position: absolute;
-			z-index: 2; /* just in front of the record */
+			z-index: 2;
 			left: 0;
-			top: 0;
-			rotate: -10deg; /* a little tilt */
+			top: calc(var(--D) * 0.07);
 			display: grid;
 			place-items: center;
-			width: var(--s);
-			height: var(--s);
-			border-radius: calc(var(--s) * 0.03);
+			width: calc(var(--D) * 0.78);
+			height: calc(var(--D) * 0.78);
+			rotate: -10deg;
+			border-radius: calc(var(--D) * 0.025);
 			overflow: hidden;
 			background: var(--surface);
 			color: var(--muted);
 			box-shadow:
-				0 calc(var(--s) * 0.04) calc(var(--s) * 0.1) rgba(0, 0, 0, 0.35),
+				0 calc(var(--D) * 0.03) calc(var(--D) * 0.08) rgba(0, 0, 0, 0.35),
 				var(--raise-sm);
 		}
 		.sleeve img {
 			width: 100%;
 			height: 100%;
 			object-fit: cover;
-		}
-		/* The record (0.94 of the cover's size) sits so the cover hides about 15% of it. */
-		.disc {
-			position: absolute;
-			z-index: 1;
-			left: calc(var(--s) * 0.86);
-			top: calc(var(--s) * 0.03);
-			width: calc(var(--s) * 0.94);
-			aspect-ratio: 1;
-			border-radius: 50%;
-			box-shadow: 0 calc(var(--s) * 0.03) calc(var(--s) * 0.08) rgba(0, 0, 0, 0.45);
-		}
-		/* Tonearm: pivots just past the record's top right, swings onto it while playing. */
-		.d-pivot {
-			position: absolute;
-			z-index: 4;
-			left: calc(var(--s) * 1.9);
-			top: calc(var(--s) * 0.1);
-			width: calc(var(--s) * 0.09);
-			aspect-ratio: 1;
-			translate: -50% -50%;
-			border-radius: 50%;
-			background: radial-gradient(circle at 38% 35%, #5a5a5f, #1c1c1f 75%);
-			box-shadow: 0 calc(var(--s) * 0.01) calc(var(--s) * 0.03) rgba(0, 0, 0, 0.5);
-		}
-		.d-arm {
-			position: absolute;
-			z-index: 3;
-			left: calc(var(--s) * 1.9);
-			top: calc(var(--s) * 0.1);
-			width: calc(var(--s) * 0.018);
-			height: calc(var(--s) * 0.66);
-			translate: -50% 0;
-			transform-origin: 50% 0;
-			rotate: 4deg;
-			transition: rotate 1.1s cubic-bezier(0.45, 0, 0.25, 1);
-			filter: drop-shadow(calc(var(--s) * 0.008) calc(var(--s) * 0.014) calc(var(--s) * 0.01) rgba(0, 0, 0, 0.5));
-		}
-		.d-arm.down {
-			rotate: 27deg;
-		}
-		.d-rod {
-			position: absolute;
-			inset: 0 0 calc(var(--s) * 0.05) 0;
-			border-radius: calc(var(--s) * 0.01);
-			background: linear-gradient(90deg, #5d5d62, #c9c9cd 45%, #6d6d72);
-		}
-		.d-head {
-			position: absolute;
-			left: 50%;
-			bottom: 0;
-			width: calc(var(--s) * 0.04);
-			height: calc(var(--s) * 0.075);
-			translate: -50% 0;
-			rotate: 18deg;
-			border-radius: calc(var(--s) * 0.008);
-			background: linear-gradient(90deg, #6a6a6f, #b6b6ba 50%, #6a6a6f);
-			box-shadow: inset 0 calc(var(--s) * -0.02) 0 #2a2a2d;
-		}
-		.caption {
-			position: absolute;
-			left: 50%;
-			top: calc(50% + var(--s) / 2 + 1.6rem);
-			translate: -50% 0;
-			max-width: min(calc(var(--s) * 2), 90vw);
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			color: var(--muted);
-			font-size: 0.9rem;
-		}
-		.caption strong {
-			color: var(--text);
 		}
 	}
 

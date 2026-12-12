@@ -9,6 +9,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ScrollRow from '#lib/components/ScrollRow.svelte';
 	import SearchField from '#lib/components/SearchField.svelte';
+	import SortMenu from '#lib/components/SortMenu.svelte';
 	import Sleeve from '#lib/components/Sleeve.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
 
@@ -100,7 +101,7 @@
 </section>
 
 {#if pinned.length}
-	<section class="pinned" aria-label="Pinned playlists and albums">
+	<section class="pinned cover-grid" aria-label="Pinned playlists and albums">
 		{#each pinned as item (item.key)}
 			<Sleeve href={item.href} albumId={item.albumId} title={item.title} subtitle={item.subtitle} cover={item.cover} pinned />
 		{/each}
@@ -140,12 +141,7 @@
 		</div>
 		<div class="tools">
 			<SearchField placeholder="Search songs, artists, albums" bind:value={query} />
-			<label class="sort">
-				<span class="visually-hidden">Sort by</span>
-				<select bind:value={sort}>
-					{#each SORTS as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
-				</select>
-			</label>
+			<SortMenu options={SORTS} bind:value={sort} />
 		</div>
 	</div>
 
@@ -179,11 +175,8 @@
 		margin-top: 0.25rem;
 	}
 
-	/* Same card size and grid as the Playlists page. */
+	/* Same cover grid as the Albums and Playlists pages (.cover-grid in app.css). */
 	.pinned {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-		gap: 2rem 1.5rem;
 		margin-bottom: 2.5rem;
 	}
 	/* Phones (no page title): the same gap above the pinned covers as below them. */
@@ -215,20 +208,6 @@
 		opacity: 0.6;
 		font-weight: 400;
 	}
-	.sort select {
-		width: auto;
-		padding: 0.55rem 2.4rem 0.55rem 1rem;
-		font-size: 0.9rem;
-		border-radius: 999px;
-	}
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 
 	.state {
 		display: grid;
@@ -247,14 +226,6 @@
 		font-size: 1.8rem;
 	}
 
-	@media (max-width: 520px) {
-		.pinned {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.pinned :global(.sleeve) {
-			--w: calc((100vw - 4rem) / 2 / 1.28);
-		}
-	}
 	/* Narrow screens: search + sort on top, genre chips scroll underneath. */
 	@media (max-width: 760px) {
 		.toolbar {

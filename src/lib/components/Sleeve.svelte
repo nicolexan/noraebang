@@ -73,10 +73,12 @@
 
 <style>
 	.sleeve {
-		--w: 180px;
+		/* Cover size, and how much room the card leaves for the record peeking out: set by the
+		   grid it's in (see .cover-grid in app.css). */
+		--w: var(--sleeve-w, 180px);
 		display: grid;
 		gap: 0.9rem;
-		width: calc(var(--w) * 1.28);
+		width: calc(var(--w) * var(--sleeve-span, 1.28));
 		max-width: 100%;
 		color: var(--text);
 		text-decoration: none;

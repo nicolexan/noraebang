@@ -15,6 +15,10 @@
 - [x] Sign-in through the system browser with the `noraebang://callback` deep link (test on phone).
 - [x] Background playback + lock-screen controls (`@capgo/capacitor-media-session`, test on phone).
 - [ ] Offline downloads, with a Storage screen to see sizes and remove them easily.
+- [ ] Maybe: Android Auto. Needs a native media browser service (browse playlists/albums on the car
+  screen) and native playback (ExoPlayer), since the car can start music without the app open.
+  Sideloaded apps also need "unknown sources" on in Android Auto's developer settings.
+  (Bluetooth car audio already works: title, artist and controls via the media session.)
 - [ ] Build a signed APK and install it with `adb`.
 
 ## Last: second listener

@@ -13,6 +13,29 @@
 }
 
 /* ---------- Design tokens (neumorphic) ---------- */
+/* Safe areas: the status bar, camera cutout and gesture bar the page draws behind (the app is
+   edge to edge). The Android app injects --safe-area-inset-*; browsers provide env(). */
+:root {
+	--sa-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+	--sa-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+	--sa-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+	--sa-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
+/* Page content keeps clear of a sideways phone's camera and navigation buttons. */
+html {
+	padding-inline: var(--sa-left) var(--sa-right);
+}
+/* Behind the status bar: the page's own colour, so scrolled content doesn't run under the clock. */
+body::before {
+	content: '';
+	position: fixed;
+	z-index: 9;
+	inset: 0 0 auto;
+	height: var(--sa-top);
+	background: var(--bg);
+	pointer-events: none;
+}
+
 /* Space taken at the bottom of the screen by fixed things (player bar; on phones also the tab
    bar), so toasts, panels and the end of each page stay clear of them. --player-h is set by
    the player bar itself. */
@@ -22,7 +45,7 @@
 }
 @media (max-width: 720px), (max-height: 520px) {
 	:root {
-		--nav-h: calc(3.9rem + env(safe-area-inset-bottom));
+		--nav-h: calc(3.9rem + var(--sa-bottom));
 	}
 	/* Phones: section titles are left out (the tab bar already says where you are). */
 	.phone-hide {
@@ -298,5 +321,24 @@ input[type='range'].slider:disabled {
 		animation: none !important;
 		transition: none !important;
 		scroll-behavior: auto !important;
+	}
+}
+
+/* Grids of album/playlist covers (Library's pinned row, Albums, Playlists): five across on a
+   full-width page. */
+.cover-grid {
+	--sleeve-w: 150px;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
+	gap: 2rem 1.25rem;
+}
+/* Phones: two columns, each cover centred in its column (the record just peeks out to the
+   right of it). */
+@media (max-width: 520px) {
+	.cover-grid {
+		--sleeve-w: calc((100vw - 2rem - 1.25rem) / 2 * 0.8);
+		--sleeve-span: 1;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		justify-items: center;
 	}
 }

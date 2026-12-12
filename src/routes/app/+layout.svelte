@@ -191,7 +191,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 1.25rem;
+		padding-block: calc(1.25rem + var(--sa-top)) 1.25rem;
 	}
 	.brand img {
 		height: 40px;
@@ -291,7 +291,7 @@
 			gap: 0.9rem;
 			width: min(1080px, 100% - 2rem);
 			margin-inline: auto;
-			padding-block: 1rem 0.25rem;
+			padding-block: calc(1rem + var(--sa-top)) 0.25rem;
 		}
 		.phone-top .brand {
 			flex: 1;
@@ -314,7 +314,7 @@
 			display: grid;
 			grid-template-columns: repeat(4, 1fr);
 			height: var(--nav-h);
-			padding-bottom: env(safe-area-inset-bottom);
+			padding: 0 var(--sa-right) var(--sa-bottom) var(--sa-left);
 			background: var(--bg);
 			box-shadow: 0 -10px 24px -14px rgba(0, 0, 0, 0.35);
 		}

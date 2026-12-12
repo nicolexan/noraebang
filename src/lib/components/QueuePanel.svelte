@@ -168,7 +168,7 @@
 	.panel {
 		position: fixed;
 		z-index: 40;
-		top: 1rem;
+		top: calc(1rem + var(--sa-top));
 		right: 1rem;
 		bottom: calc(var(--dock) + 1rem);
 		width: min(var(--side-w), 100% - 2rem);

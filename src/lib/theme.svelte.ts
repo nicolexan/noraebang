@@ -3,6 +3,8 @@
  * the saved values before first paint; this keeps them in sync afterwards.
  * Until the user picks a mode, the app follows the system setting (and its changes).
  */
+import { setSystemBarsDark } from './native';
+
 const MODE_KEY = 'noraebang:theme';
 const HUE_KEY = 'noraebang:hue';
 export const DEFAULT_HUE = 240; // the original light blue
@@ -35,6 +37,7 @@ class Theme {
 		if (this.#started || typeof document === 'undefined') return;
 		this.#started = true;
 		this.mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+		void setSystemBarsDark(this.mode === 'dark');
 		const saved = Number(read(HUE_KEY));
 		if (read(HUE_KEY) !== null && Number.isFinite(saved)) this.hue = saved;
 
@@ -65,6 +68,7 @@ class Theme {
 		document.documentElement.dataset.theme = mode;
 		const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 		if (meta) meta.content = mode === 'dark' ? '#26272b' : '#e9e9e7';
+		void setSystemBarsDark(mode === 'dark');
 	}
 }
 

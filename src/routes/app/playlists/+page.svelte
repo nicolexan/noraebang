@@ -1,232 +1,79 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { flip } from 'svelte/animate';
 	import { goto } from '$app/navigation';
 	import { library } from '#lib/library.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
-	import type { Playlist } from '#lib/types.ts';
+	import type { Playlist, Track } from '#lib/types.ts';
 	import { toast } from '#lib/ui.svelte.ts';
+	import CollectionList, { type CollectionRow } from '#lib/components/CollectionList.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PlaylistForm from '#lib/components/PlaylistForm.svelte';
+	import SearchField from '#lib/components/SearchField.svelte';
 	import Sleeve from '#lib/components/Sleeve.svelte';
+	import SortableGrid from '#lib/components/SortableGrid.svelte';
+	import ViewToggle, { type View } from '#lib/components/ViewToggle.svelte';
 
 	let creating = $state(false);
+	let query = $state('');
+	let view = $state<View>('grid');
 
-	const firstArt = (ids: string[]) =>
-		ids.map((id) => library.tracks.find((t) => t.id === id)?.artUrl).find(Boolean);
+	const songsOf = (p: Playlist): Track[] =>
+		p.trackIds.map((id) => library.tracks.find((t) => t.id === id)).filter((t): t is Track => !!t);
+	const coverOf = (p: Playlist) => p.coverUrl ?? songsOf(p).find((t) => t.artUrl)?.artUrl;
 
-	// Pinned playlists first, then the rest; each group in the order you dragged them into.
-	const base = $derived([
-		...playlists.all.filter((p) => p.pinned),
-		...playlists.all.filter((p) => !p.pinned)
-	]);
-
-	// ------------------------------------------------------------ drag to arrange
-	// Mouse: press and drag. Touch: press and hold, then drag (a quick swipe still scrolls).
-	// The other cards slide out of the way as you go; the order is saved when you let go.
-	// A card stays within its group (pinned or not).
-	const HOLD_MS = 380; // touch: how long to hold before the card lifts
-	const SLOP = 8; // px a pointer can wander before it counts as a move (or, on touch, a scroll)
-	const EDGE = 80; // px from the top/bottom of the window where dragging scrolls the page
-
-	type Drag = {
-		id: string;
-		pointerId: number;
-		from: number; // index in the grid when the drag started
-		min: number; // the slots its group (pinned / not pinned) occupies
-		max: number;
-		grabX: number; // where on the card it was grabbed
-		grabY: number;
-		x: number; // pointer, in viewport coordinates
-		y: number;
-		slots: { x: number; y: number; w: number; h: number }[]; // card positions within the grid
-	};
-
-	let grid = $state<HTMLDivElement>();
-	let drag = $state<Drag | null>(null);
-	let preview = $state<string[]>([]); // the order shown while dragging
-	let pending: { id: string; pointerId: number; x: number; y: number; timer?: number } | null = null;
-	let justDragged = false;
-	let frame = 0;
-
-	const shown = $derived.by((): Playlist[] => {
-		if (!drag) return base;
-		const byId = new Map(base.map((p) => [p.id, p]));
-		return preview.map((id) => byId.get(id)).filter((p): p is Playlist => !!p);
+	// Pinned playlists on top (always big covers), then the rest; each in the order you dragged
+	// them into. Search (and the grid/list switch) only apply to the rest.
+	const pinned = $derived(playlists.all.filter((p) => p.pinned));
+	const rest = $derived(playlists.all.filter((p) => !p.pinned));
+	const shownRest = $derived.by(() => {
+		const q = query.trim().toLowerCase();
+		if (!q) return rest;
+		return rest.filter((p) => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
 	});
 
-	function cells(): HTMLElement[] {
-		return grid ? [...grid.querySelectorAll<HTMLElement>(':scope > .cell')] : [];
-	}
+	const rows = $derived<CollectionRow[]>(
+		shownRest.map((p) => {
+			const tracks = songsOf(p);
+			return {
+				id: p.id,
+				href: `/app/playlists/${p.id}`,
+				title: p.name,
+				subtitle: p.description || 'Playlist',
+				cover: coverOf(p),
+				meta: `${p.trackIds.length} ${p.trackIds.length === 1 ? 'song' : 'songs'}`,
+				durationSec: tracks.reduce((sum, t) => sum + (t.durationSec ?? 0), 0),
+				tracks,
+				source: `playlist:${p.id}`
+			};
+		})
+	);
 
-	// The gesture is followed with window listeners (not pointer capture): while dragging, the
-	// cards are re-ordered in the page, and moving an element can drop its pointer capture.
-	function listen(on: boolean) {
-		if (on) {
-			window.addEventListener('pointermove', pointerMove);
-			window.addEventListener('pointerup', pointerUp);
-			window.addEventListener('pointercancel', pointerCancel);
-		} else {
-			window.removeEventListener('pointermove', pointerMove);
-			window.removeEventListener('pointerup', pointerUp);
-			window.removeEventListener('pointercancel', pointerCancel);
-		}
-	}
-
-	function pointerDown(e: PointerEvent, id: string) {
-		if (e.button !== 0 || drag || pending) return;
-		pending = { id, pointerId: e.pointerId, x: e.clientX, y: e.clientY };
-		listen(true);
-		if (e.pointerType !== 'mouse') {
-			const el = e.currentTarget as HTMLElement;
-			pending.timer = window.setTimeout(() => {
-				if (pending) begin(el, pending.x, pending.y);
-			}, HOLD_MS);
-		}
-	}
-
-	function pointerMove(e: PointerEvent) {
-		if (drag) {
-			if (e.pointerId !== drag.pointerId) return;
-			drag.x = e.clientX;
-			drag.y = e.clientY;
-			retarget();
-			return;
-		}
-		if (!pending || e.pointerId !== pending.pointerId) return;
-		const moved = Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > SLOP;
-		if (!moved) return;
-		if (e.pointerType === 'mouse') {
-			const el = cells().find((c) => c.dataset.id === pending!.id);
-			if (el) begin(el, e.clientX, e.clientY);
-		} else {
-			cancelPending(); // moved before the hold finished: it's a scroll
-			listen(false);
-		}
-	}
-
-	function begin(el: HTMLElement, x: number, y: number) {
-		if (!pending || !grid) return;
-		const { id, pointerId } = pending;
-		cancelPending();
-		const from = base.findIndex((p) => p.id === id);
-		if (from < 0) return listen(false);
-		const pinnedCount = base.filter((p) => p.pinned).length;
-		const [min, max] = base[from].pinned ? [0, pinnedCount - 1] : [pinnedCount, base.length - 1];
-		const rect = el.getBoundingClientRect();
-		const slots = cells().map((c) => ({ x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }));
-		preview = base.map((p) => p.id);
-		drag = { id, pointerId, from, min, max, grabX: x - rect.left, grabY: y - rect.top, x, y, slots };
-		navigator.vibrate?.(12);
-		frame = requestAnimationFrame(autoScroll);
-	}
-
-	/** Move the dragged card to the slot nearest to where it's being held. */
-	function retarget() {
-		if (!drag || !grid) return;
-		const g = grid.getBoundingClientRect();
-		const cx = drag.x - g.left - drag.grabX + drag.slots[0].w / 2;
-		const cy = drag.y - g.top - drag.grabY + drag.slots[0].h / 2;
-		let best = 0;
-		let bestDist = Infinity;
-		drag.slots.forEach((s, i) => {
-			if (i < drag!.min || i > drag!.max) return; // stay within its group
-			const d = Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy);
-			if (d < bestDist) [best, bestDist] = [i, d];
-		});
-		const at = preview.indexOf(drag.id);
-		if (at !== best) {
-			const next = [...preview];
-			next.splice(at, 1);
-			next.splice(best, 0, drag.id);
-			preview = next;
-		}
-	}
-
-	/** Where the dragged card is drawn: under the pointer, relative to its current slot. */
-	function offset(id: string): string | undefined {
-		if (!drag || drag.id !== id || !grid) return undefined;
-		const g = grid.getBoundingClientRect();
-		const slot = drag.slots[preview.indexOf(id)];
-		if (!slot) return undefined;
-		const x = drag.x - g.left - drag.grabX - slot.x;
-		const y = drag.y - g.top - drag.grabY - slot.y;
-		return `${x}px ${y}px`;
-	}
-
-	function autoScroll() {
-		if (!drag) return;
-		const bottom = innerHeight - 140; // the player bar (and tab bar) cover the bottom
-		let speed = 0;
-		if (drag.y < EDGE) speed = -Math.ceil((EDGE - drag.y) / 6);
-		else if (drag.y > bottom - EDGE) speed = Math.ceil((drag.y - (bottom - EDGE)) / 6);
-		if (speed) {
-			scrollBy(0, speed);
-			retarget();
-		}
-		frame = requestAnimationFrame(autoScroll);
-	}
-
-	async function pointerUp(e: PointerEvent) {
-		if (pending && e.pointerId === pending.pointerId) {
-			cancelPending(); // a plain click/tap: let it open the playlist
-			listen(false);
-		}
-		if (!drag || e.pointerId !== drag.pointerId) return;
-		listen(false);
-		const { id, from } = drag;
-		const to = preview.indexOf(id);
-		const ids = preview;
-		drag = null;
-		cancelAnimationFrame(frame);
-		justDragged = true; // swallow the click that follows the drop
-		setTimeout(() => (justDragged = false), 0);
-		if (from === to) return;
+	/** Save a new order for one group, keeping the other group where it is. */
+	async function reorder(group: 'pinned' | 'rest', ids: string[]) {
+		const all = group === 'pinned' ? [...ids, ...rest.map((p) => p.id)] : [...pinned.map((p) => p.id), ...ids];
 		try {
-			await playlists.setOrder(ids);
+			await playlists.setOrder(all);
 		} catch {
 			toast.show("Couldn't save the new order");
 		}
 	}
-
-	function cancelPending() {
-		if (pending?.timer) clearTimeout(pending.timer);
-		pending = null;
-	}
-
-	function pointerCancel() {
-		cancelPending();
-		listen(false);
-		if (drag) {
-			drag = null;
-			cancelAnimationFrame(frame);
-		}
-	}
-
-	// While a card is lifted, a finger moving shouldn't scroll the page.
-	onMount(() => {
-		const stopScroll = (e: TouchEvent) => {
-			if (drag) e.preventDefault();
-		};
-		document.addEventListener('touchmove', stopScroll, { passive: false });
-		return () => {
-			document.removeEventListener('touchmove', stopScroll);
-			listen(false);
-			cancelPending();
-			cancelAnimationFrame(frame);
-		};
-	});
 </script>
 
 <svelte:head>
 	<title>Playlists · noraebang</title>
 </svelte:head>
 
-<section class="head">
-	<h1 class="phone-hide">Playlists</h1>
-	<button class="btn" onclick={() => (creating = true)}>
-		<Icon name="plus" size={18} /> New playlist
-	</button>
+{#snippet card(p: Playlist)}
+	<Sleeve
+		href="/app/playlists/{p.id}"
+		title={p.name}
+		subtitle="{p.trackIds.length} songs"
+		cover={coverOf(p)}
+		pinned={p.pinned}
+	/>
+{/snippet}
+
+<section class="head phone-hide">
+	<h1>Playlists</h1>
 </section>
 
 {#if !playlists.loaded && playlists.loading}
@@ -247,37 +94,38 @@
 		</button>
 	</div>
 {:else}
-	<!-- Pinned first, then the rest, each in your order: drag (on touch: press and hold) to move. -->
-	<div class="grid" class:arranging={drag} bind:this={grid} role="list">
-		{#each shown as p (p.id)}
-			<div
-				class="cell"
-				class:dragging={drag?.id === p.id}
-				style:translate={offset(p.id)}
-				animate:flip={{ duration: drag?.id === p.id ? 0 : 220 }}
-				data-id={p.id}
-				onpointerdown={(e) => pointerDown(e, p.id)}
-				onclickcapture={(e) => {
-					if (justDragged) {
-						e.preventDefault();
-						e.stopPropagation();
-					}
-				}}
-				oncontextmenu={(e) => e.preventDefault()}
-				ondragstart={(e) => e.preventDefault()}
-				role="listitem"
-			>
-				<Sleeve
-					href="/app/playlists/{p.id}"
-					title={p.name}
-					subtitle="{p.trackIds.length} songs"
-					cover={p.coverUrl ?? firstArt(p.trackIds)}
-					pinned={p.pinned}
-				/>
-			</div>
-		{/each}
+	{#if pinned.length}
+		<section class="pinned">
+			<SortableGrid
+				label="Pinned playlists"
+				items={pinned}
+				item={card}
+				onreorder={(ids) => reorder('pinned', ids)}
+			/>
+		</section>
+	{/if}
+
+	<div class="toolbar">
+		<SearchField placeholder="Search playlists" bind:value={query} />
+		<button class="btn new" onclick={() => (creating = true)}>
+			<Icon name="plus" size={18} /> <span>New playlist</span>
+		</button>
+		<ViewToggle key="playlists" bind:view />
 	</div>
 
+	{#if shownRest.length === 0}
+		{#if query}<p class="state">No playlists match "{query}".</p>{/if}
+	{:else if view === 'list'}
+		<CollectionList {rows} />
+	{:else}
+		<SortableGrid
+			label="Playlists"
+			items={shownRest}
+			item={card}
+			disabled={!!query.trim()}
+			onreorder={(ids) => reorder('rest', ids)}
+		/>
+	{/if}
 {/if}
 
 <PlaylistForm
@@ -293,57 +141,53 @@
 
 <style>
 	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		justify-content: space-between;
-		gap: 1rem;
 		padding-block: 1rem 1.5rem;
-	}
-	/* Phones (no page title): more room between the button and the covers. */
-	@media (max-width: 720px), (max-height: 520px) {
-		.head {
-			padding-bottom: 2.5rem;
-		}
 	}
 	h1 {
 		font-size: clamp(2.2rem, 5vw, 3rem);
 	}
-	.grid {
-		position: relative; /* card positions (offsetLeft/Top) are measured from here */
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-		gap: 2rem 1.5rem;
+	.pinned {
+		margin-bottom: 2.5rem;
 	}
-	.cell {
-		position: relative;
-		touch-action: pan-y; /* a finger can still scroll the page until a card is lifted */
-		user-select: none;
-		-webkit-user-select: none;
-		-webkit-touch-callout: none; /* no link preview on long-press */
-	}
-	.cell :global(a),
-	.cell :global(img) {
-		-webkit-user-drag: none;
-	}
-	.arranging {
-		cursor: grabbing;
-	}
-	.cell.dragging {
-		z-index: 5;
-		scale: 1.05;
-		filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.3));
-	}
-	.cell:not(.dragging) {
-		transition: scale 0.15s ease;
-	}
-
-	@media (max-width: 520px) {
-		.grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+	/* Phones (no page title): the same gap above the pinned covers as below them. */
+	@media (max-width: 720px), (max-height: 520px) {
+		.pinned {
+			margin-top: 2.5rem;
 		}
-		.grid :global(.sleeve) {
-			--w: calc((100vw - 4rem) / 2 / 1.28);
+		.toolbar {
+			margin-top: 1rem;
+		}
+	}
+	/* Search, then New playlist and the grid/list switch. */
+	.toolbar {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		margin-bottom: 1.75rem;
+	}
+	.toolbar :global(.search) {
+		flex: 1;
+		width: auto;
+		max-width: 26rem;
+	}
+	.new {
+		flex: none;
+		padding: 0.55rem 1.1rem;
+		font-size: 0.9rem;
+	}
+	@media (max-width: 520px) {
+		.toolbar :global(.search) {
+			max-width: none;
+		}
+		/* Just the ＋ on small phones, so the search gets the room. */
+		.new span {
+			display: none;
+		}
+		.new {
+			padding: 0;
+			width: 2.6rem;
+			height: 2.6rem;
+			justify-content: center;
 		}
 	}
 	.state {
