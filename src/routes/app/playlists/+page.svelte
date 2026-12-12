@@ -165,10 +165,11 @@
 		gap: 0.9rem;
 		margin-bottom: 1.75rem;
 	}
+	/* The search takes all the width the buttons leave. */
 	.toolbar :global(.search) {
 		flex: 1;
 		width: auto;
-		max-width: 26rem;
+		max-width: none;
 	}
 	.new {
 		flex: none;
@@ -176,9 +177,6 @@
 		font-size: 0.9rem;
 	}
 	@media (max-width: 520px) {
-		.toolbar :global(.search) {
-			max-width: none;
-		}
 		/* Just the ＋ on small phones, so the search gets the room. */
 		.new span {
 			display: none;
