@@ -7,6 +7,7 @@
 	import { playlists } from '#lib/playlists.svelte.ts';
 	import type { Track } from '#lib/types.ts';
 	import { toast, views } from '#lib/ui.svelte.ts';
+	import CollectionActions from '#lib/components/CollectionActions.svelte';
 	import DownloadButton from '#lib/components/DownloadButton.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PlaylistForm from '#lib/components/PlaylistForm.svelte';
@@ -26,21 +27,6 @@
 	const source = $derived(`playlist:${playlist?.id}`);
 	const playingThis = $derived(player.isPlayingFrom(source));
 	$effect(() => player.setContext(source, tracks));
-
-	/**
-	 * Shuffle button: if this playlist is already playing, keep the current song and shuffle
-	 * the rest (no-op if already shuffled); otherwise start the playlist shuffled.
-	 */
-	function shufflePlay() {
-		if (playingThis) player.shuffleOn();
-		else player.playQueue(tracks, -1, { shuffle: true, source });
-	}
-
-	/** Big button: pause/resume while this playlist is playing, otherwise start it. */
-	function playOrPause() {
-		if (playingThis) player.toggle();
-		else player.playQueue(tracks, 0, { shuffle: false, source });
-	}
 
 	/** Drag-to-reorder: move one song, save the new order, and let the player follow it. */
 	function reorder(from: number, to: number) {
@@ -87,8 +73,11 @@
 		}
 	}
 
+	/** Delete button in the edit form. Asks first, unless the playlist is empty. */
 	async function remove() {
-		if (!playlist || !confirm(`Delete "${playlist.name}"? Your songs stay in the library.`)) return;
+		if (!playlist) return;
+		const question = `Are you sure you want to delete "${playlist.name}"? Your songs stay in the library.`;
+		if (playlist.trackIds.length && !confirm(question)) return;
 		try {
 			await playlists.remove(playlist.id);
 			toast.show('Playlist deleted');
@@ -157,25 +146,7 @@
 			{#if playlist.description}<p class="desc">{playlist.description}</p>{/if}
 			<p class="meta">{tracks.length} {tracks.length === 1 ? 'song' : 'songs'} · {total}</p>
 
-			<div class="actions">
-				<button
-					class="icon-btn big"
-					aria-label={playingThis && player.playing ? 'Pause' : 'Play'}
-					disabled={!tracks.length}
-					onclick={playOrPause}
-				>
-					<Icon name={playingThis && player.playing ? 'pause' : 'play'} />
-				</button>
-				<button
-					class="icon-btn"
-					aria-label="Shuffle play"
-					title="Shuffle play"
-					aria-pressed={playingThis && player.shuffle}
-					disabled={!tracks.length}
-					onclick={shufflePlay}
-				>
-					<Icon name="shuffle" size={18} />
-				</button>
+			<CollectionActions {source} {tracks}>
 				<button
 					class="icon-btn"
 					aria-label={playlist.pinned ? 'Unpin' : 'Pin'}
@@ -185,14 +156,6 @@
 				>
 					<Icon name="pin" size={18} />
 				</button>
-				<DownloadButton
-					kind="playlist"
-					id={playlist.id}
-					title={playlist.name}
-					subtitle="{tracks.length} songs"
-					{tracks}
-					cover={playlist.coverUrl}
-				/>
 				<button
 					class="icon-btn"
 					aria-label="Add songs"
@@ -202,13 +165,18 @@
 				>
 					<Icon name="plus" size={18} />
 				</button>
-				<button class="icon-btn" aria-label="Edit details" title="Edit details" onclick={() => (editing = true)}>
+				<DownloadButton
+					kind="playlist"
+					id={playlist.id}
+					title={playlist.name}
+					subtitle="{tracks.length} songs"
+					{tracks}
+					cover={playlist.coverUrl}
+				/>
+				<button class="icon-btn" aria-label="Edit playlist" title="Edit playlist" onclick={() => (editing = true)}>
 					<Icon name="edit" size={18} />
 				</button>
-				<button class="icon-btn" aria-label="Delete playlist" title="Delete playlist" onclick={remove}>
-					<Icon name="trash" size={18} />
-				</button>
-			</div>
+			</CollectionActions>
 		</div>
 	</section>
 
@@ -246,6 +214,7 @@
 		onsave={async (values) => {
 			await playlists.update(playlist.id, values);
 		}}
+		ondelete={remove}
 	/>
 {/if}
 
@@ -338,24 +307,6 @@
 		color: var(--muted);
 		font-size: 0.92rem;
 	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.9rem;
-		margin-top: 0.75rem;
-	}
-	.actions .icon-btn {
-		width: 2.75rem;
-		height: 2.75rem;
-	}
-	.actions .icon-btn.big {
-		width: 3.75rem;
-		height: 3.75rem;
-	}
-	.actions .icon-btn[aria-pressed='true'] {
-		color: var(--accent);
-	}
 	.icon-btn:disabled {
 		opacity: 0.45;
 		cursor: default;
@@ -389,23 +340,9 @@
 		.cover-btn {
 			margin-right: 0;
 		}
-		/* Seven buttons: a little smaller so they fit on one row. */
-		.actions {
-			gap: 0.6rem;
-		}
-		.actions .icon-btn {
-			width: 2.5rem;
-			height: 2.5rem;
-		}
-		.actions .icon-btn.big {
-			width: 3.4rem;
-			height: 3.4rem;
-		}
 		.info {
+			width: 100%; /* so the button row reaches both edges */
 			justify-items: center;
-		}
-		.actions {
-			justify-content: center;
 		}
 	}
 </style>

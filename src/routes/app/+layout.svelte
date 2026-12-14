@@ -8,6 +8,7 @@
 	import { player } from '#lib/player.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
 	import { downloads } from '#lib/downloads.svelte.ts';
+	import { shuffles } from '#lib/shuffles.svelte.ts';
 	import { uploads } from '#lib/uploads.svelte.ts';
 	import AddSongsPanel from '#lib/components/AddSongsPanel.svelte';
 	import AddToPlaylist from '#lib/components/AddToPlaylist.svelte';
@@ -39,12 +40,14 @@
 		void playlists.load();
 		void albums.load();
 		void player.loadRecent();
+		void shuffles.load();
 
 		// Coming back to the tab after a while: refresh lists (and their cover links) if stale.
 		const onVisible = () => {
 			if (document.visibilityState !== 'visible') return;
 			void library.load();
 			void playlists.load();
+			void shuffles.load();
 		};
 		document.addEventListener('visibilitychange', onVisible);
 		return () => document.removeEventListener('visibilitychange', onVisible);

@@ -124,7 +124,7 @@
 		<a class="btn" href="/app/upload"><Icon name="upload" size={18} /> Upload music</a>
 	</div>
 {:else}
-	<div class="toolbar">
+	<div class="toolbar" class:first={!pinned.length}>
 		<div class="genres">
 			<ScrollRow label="Filter by genre">
 				<button class="chip" aria-pressed={genre === null} onclick={() => (genre = null)}>All</button>
@@ -183,6 +183,10 @@
 	@media (max-width: 720px), (max-height: 520px) {
 		.pinned {
 			margin-top: 2.5rem;
+		}
+		/* Nothing pinned: the search comes first, so it needs its own room under the top bar. */
+		.toolbar.first {
+			margin-top: 1.5rem;
 		}
 	}
 

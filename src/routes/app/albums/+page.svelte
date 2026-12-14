@@ -97,7 +97,7 @@
 		</section>
 	{/if}
 
-	<div class="toolbar">
+	<div class="toolbar" class:first={!albums.pinned.length}>
 		<div class="genres">
 			<ScrollRow label="Filter by genre">
 				<button class="chip" aria-pressed={genre === null} onclick={() => (genre = null)}>All</button>
@@ -154,6 +154,10 @@
 	@media (max-width: 720px), (max-height: 520px) {
 		.pinned {
 			margin-top: 2.5rem;
+		}
+		/* Nothing pinned: the search comes first, so it needs its own room under the top bar. */
+		.toolbar.first {
+			margin-top: 1.5rem;
 		}
 	}
 	/* Like the Library: genre chips, then search · sort · view (stacked on narrow screens). */

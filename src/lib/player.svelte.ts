@@ -9,6 +9,7 @@
 import { api } from './api';
 import { downloads } from './downloads.svelte';
 import * as session from './media-session';
+import { shuffles } from './shuffles.svelte';
 import type { Track } from './types';
 
 type StreamLink = { url: string; expiresAt: number };
@@ -86,6 +87,7 @@ class Player {
 	/**
 	 * Replace the queue with `tracks` and start playing. With shuffle on, the chosen song
 	 * plays first and the rest follow in random order; startIndex -1 means "any song".
+	 * Unless told otherwise, an album or playlist uses its remembered shuffle setting.
 	 */
 	playQueue(
 		tracks: Track[],
@@ -94,6 +96,7 @@ class Player {
 	) {
 		if (!tracks.length) return;
 		if (opts.shuffle !== undefined) this.shuffle = opts.shuffle;
+		else if (shuffles.remembers(opts.source)) this.shuffle = shuffles.isOn(opts.source);
 		this.source = opts.source ?? null;
 		this.#original = [...tracks];
 		if (this.shuffle) {
@@ -111,10 +114,30 @@ class Player {
 		this.context = { source, tracks };
 	}
 
-	/** Start the on-screen list from the top (or shuffled). */
+	/** Start the on-screen list: shuffled if asked to, or if it's remembered that way. */
 	playContext(shuffle: boolean) {
 		const { source, tracks } = this.context;
-		this.playQueue(tracks, shuffle ? -1 : 0, { shuffle, source });
+		if (shuffle) shuffles.set(source, true);
+		const on = shuffle || shuffles.isOn(source);
+		this.playQueue(tracks, on ? -1 : 0, { shuffle: on, source });
+	}
+
+	/** An album or playlist's Play button: pause/resume if it's playing, otherwise start it
+	 * (from any song when shuffled, else from the top). */
+	playOrPause(tracks: Track[], source: string) {
+		if (this.isPlayingFrom(source)) this.toggle();
+		else this.playQueue(tracks, shuffles.isOn(source) ? -1 : 0, { source });
+	}
+
+	/** Is this album or playlist playing shuffled, or set to when it's next played? */
+	isShuffled(source: string) {
+		return this.isPlayingFrom(source) ? this.shuffle : shuffles.isOn(source);
+	}
+
+	/** An album or playlist's Shuffle button: remembered, and applied now if it's playing. */
+	toggleShuffleOf(source: string) {
+		if (this.isPlayingFrom(source)) this.toggleShuffle();
+		else shuffles.set(source, !shuffles.isOn(source));
 	}
 
 	/** True while `source` is the list being played. */
@@ -147,14 +170,11 @@ class Player {
 		if (this.current && byId.has(this.current.id)) this.#updateMetadata();
 	}
 
-	/** Make sure shuffle is on: keeps the current song, shuffles what comes after it. */
-	shuffleOn() {
-		if (!this.shuffle) this.toggleShuffle();
-	}
-
-	/** Turn shuffle on/off without interrupting the current song. */
+	/** Turn shuffle on/off without interrupting the current song (and remember it for the
+	 * album or playlist that's playing). */
 	toggleShuffle() {
 		this.shuffle = !this.shuffle;
+		shuffles.set(this.source, this.shuffle);
 		const current = this.current;
 		if (!current) return;
 		if (this.shuffle) {

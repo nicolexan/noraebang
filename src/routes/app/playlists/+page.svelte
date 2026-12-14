@@ -105,7 +105,7 @@
 		</section>
 	{/if}
 
-	<div class="toolbar">
+	<div class="toolbar" class:first={!pinned.length}>
 		<SearchField placeholder="Search playlists" bind:value={query} />
 		<button class="btn new" onclick={() => (creating = true)}>
 			<Icon name="plus" size={18} /> <span>New playlist</span>
@@ -153,6 +153,10 @@
 	@media (max-width: 720px), (max-height: 520px) {
 		.pinned {
 			margin-top: 2.5rem;
+		}
+		/* Nothing pinned: the search comes first, so it needs its own room under the top bar. */
+		.toolbar.first {
+			margin-top: 1.5rem;
 		}
 	}
 	/* Search, then New playlist and the grid/list switch. */

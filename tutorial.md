@@ -27,9 +27,10 @@ Only for songs I have the right to keep.
 
 1. Download as MP3, with the thumbnail as cover art:
    ```powershell
-   yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-thumbnail -o "download.%(ext)s" "<youtube-url>"
+   yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-thumbnail --embed-metadata -o "%(uploader)s - %(title)s.%(ext)s" "<youtube-url>"
    ```
-2. Set the tags (no re-encode; `-map 0` keeps the cover):
+2. Set the tags (no re-encode; `-map 0` keeps the cover) OR you can now edit the metadata of the MP3 within our app
+:
    ```powershell
    ffmpeg -i download.mp3 -map 0 -c copy -id3v2_version 3 `
      -metadata title="Misty" `

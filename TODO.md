@@ -28,6 +28,18 @@
      "Unknown sources", since the app is sideloaded). Later: "Hey Google, play … on noraebang".
 - [ ] Build a signed APK and install it with `adb`.
 
+## Maybe
+- [ ] Lyrics view in Now Playing (replaces the turntable on phones, beside it on desktop; landscape stays as is).
+  1. Backend: one lyrics record per song. `GET /tracks/{id}/lyrics` returns saved lyrics, or looks them up
+     once and remembers the result (also "not found"); `PUT` saves your own, which lookups never overwrite.
+     Sources in order: added by hand (pasted or `.lrc`), embedded in the MP3, then LRCLIB (check its API and
+     terms first; it would see the title, artist, album and length).
+  2. View: timed lyrics highlight and follow the current line, tap a line to jump there, scrolling by hand
+     pauses the follow. Plain lyrics just scroll. Covers: only use timed lyrics if the song length matches.
+  3. Editing: lyrics box in the song form, plus a timing adjustment.
+  4. Offline: save lyrics with downloaded albums/playlists.
+  - Decide: OK with LRCLIB lookups? Also write lyrics into the MP3s, or keep them in the database only?
+
 ## Last: second listener
 - [x] Add their email + slug to the `NORAEBANG_ALLOWED_USERS`
 - [x] Add them as a test user on the Google OAuth consent screen.

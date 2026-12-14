@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 
 	let {
@@ -7,7 +8,8 @@
 		submitLabel = 'Save',
 		initial = { name: '', description: '' },
 		onsave,
-		onclose
+		onclose,
+		ondelete
 	}: {
 		open: boolean;
 		title: string;
@@ -15,6 +17,8 @@
 		initial?: { name: string; description: string };
 		onsave: (values: { name: string; description: string }) => Promise<void>;
 		onclose: () => void;
+		/** Editing an existing playlist: adds a Delete button (the page asks for confirmation). */
+		ondelete?: () => Promise<void>;
 	} = $props();
 
 	let name = $state('');
@@ -60,6 +64,11 @@
 		</label>
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
 		<div class="actions">
+			{#if ondelete}
+				<button type="button" class="delete" aria-label="Delete playlist" disabled={saving} onclick={ondelete}>
+					<Icon name="trash" size={17} /> Delete
+				</button>
+			{/if}
 			<button type="button" class="btn" onclick={onclose}>Cancel</button>
 			<button type="submit" class="btn primary" disabled={saving || !name.trim()}>
 				{saving ? 'Saving…' : submitLabel}
@@ -77,6 +86,19 @@
 		display: flex;
 		justify-content: end;
 		gap: 0.75rem;
+	}
+	/* Set apart from Cancel and Save, on the left. */
+	.delete {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-right: auto;
+		padding: 0.5rem 0;
+		border: 0;
+		background: none;
+		color: #d0564c;
+		font: 600 0.95rem var(--font-body);
+		cursor: pointer;
 	}
 	.btn.primary {
 		color: var(--accent);

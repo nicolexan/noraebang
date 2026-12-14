@@ -35,8 +35,7 @@
 	let hoveredId = $state<string | null>(null);
 
 	function play(row: CollectionRow) {
-		if (player.isPlayingFrom(row.source)) player.toggle();
-		else if (row.tracks.length) player.playQueue(row.tracks, 0, { shuffle: false, source: row.source });
+		player.playOrPause(row.tracks, row.source);
 	}
 
 	function open(e: MouseEvent, row: CollectionRow) {

@@ -5,6 +5,7 @@
 	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
 	import { editor, picker, toast } from '#lib/ui.svelte.ts';
+	import CollectionActions from '#lib/components/CollectionActions.svelte';
 	import DownloadButton from '#lib/components/DownloadButton.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import TrackList from '#lib/components/TrackList.svelte';
@@ -17,16 +18,6 @@
 	const pinned = $derived(album ? albums.isPinned(album.id) : false);
 
 	$effect(() => player.setContext(source, tracks));
-
-	function playOrPause() {
-		if (playingThis) player.toggle();
-		else player.playQueue(tracks, 0, { shuffle: false, source });
-	}
-
-	function shufflePlay() {
-		if (playingThis) player.shuffleOn();
-		else player.playQueue(tracks, -1, { shuffle: true, source });
-	}
 
 	async function pin() {
 		if (!album) return;
@@ -72,23 +63,7 @@
 				{tracks.length === 1 ? 'song' : 'songs'} · {formatTime(album.durationSec)}
 			</p>
 
-			<div class="actions">
-				<button
-					class="icon-btn big"
-					aria-label={playingThis && player.playing ? 'Pause' : 'Play'}
-					onclick={playOrPause}
-				>
-					<Icon name={playingThis && player.playing ? 'pause' : 'play'} />
-				</button>
-				<button
-					class="icon-btn"
-					aria-label="Shuffle play"
-					title="Shuffle play"
-					aria-pressed={playingThis && player.shuffle}
-					onclick={shufflePlay}
-				>
-					<Icon name="shuffle" size={18} />
-				</button>
+			<CollectionActions {source} {tracks}>
 				<button
 					class="icon-btn"
 					aria-label={pinned ? 'Unpin' : 'Pin'}
@@ -98,7 +73,6 @@
 				>
 					<Icon name="pin" size={18} />
 				</button>
-				<DownloadButton kind="album" id={album.id} title={album.title} subtitle={album.artist} {tracks} />
 				<button
 					class="icon-btn"
 					aria-label="Add album to a playlist"
@@ -107,6 +81,7 @@
 				>
 					<Icon name="plus" size={18} />
 				</button>
+				<DownloadButton kind="album" id={album.id} title={album.title} subtitle={album.artist} {tracks} />
 				{#if editor.mode}
 					<button
 						class="icon-btn"
@@ -117,7 +92,7 @@
 						<Icon name="edit" size={18} />
 					</button>
 				{/if}
-			</div>
+			</CollectionActions>
 		</div>
 	</section>
 
@@ -197,24 +172,6 @@
 		color: var(--muted);
 		font-size: 0.92rem;
 	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.9rem;
-		margin-top: 0.75rem;
-	}
-	.actions .icon-btn {
-		width: 2.75rem;
-		height: 2.75rem;
-	}
-	.actions .icon-btn.big {
-		width: 3.75rem;
-		height: 3.75rem;
-	}
-	.actions .icon-btn[aria-pressed='true'] {
-		color: var(--accent);
-	}
 	.state {
 		display: grid;
 		justify-items: start;
@@ -234,10 +191,8 @@
 			margin-right: 0;
 		}
 		.info {
+			width: 100%; /* so the button row reaches both edges */
 			justify-items: center;
-		}
-		.actions {
-			justify-content: center;
 		}
 	}
 </style>

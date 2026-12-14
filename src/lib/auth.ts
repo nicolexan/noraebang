@@ -14,6 +14,8 @@ import { isNative, NATIVE_CALLBACK, NATIVE_LOGOUT, openInBrowser } from './nativ
 
 const SESSION_KEY = 'noraebang.session';
 const PKCE_KEY = 'noraebang.pkce';
+/** This device's copy of the shuffle settings (shuffles.svelte.ts); cleared on sign-out. */
+export const SHUFFLE_KEY = 'noraebang:shuffle';
 const EXPIRY_MARGIN_MS = 60_000;
 
 export type Session = {
@@ -201,6 +203,7 @@ export function profile(): Profile | null {
 
 export function logout(): void {
 	clear();
+	localStorage.removeItem(SHUFFLE_KEY); // unsent changes mustn't reach the next account
 	const params = new URLSearchParams({
 		client_id: config.clientId,
 		logout_uri: isNative() ? NATIVE_LOGOUT : `${location.origin}/`
