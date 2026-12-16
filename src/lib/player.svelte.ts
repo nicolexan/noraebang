@@ -8,6 +8,7 @@
  */
 import { api } from './api';
 import { downloads } from './downloads.svelte';
+import { library } from './library.svelte';
 import * as session from './media-session';
 import { shuffles } from './shuffles.svelte';
 import type { Track } from './types';
@@ -52,8 +53,8 @@ class Player {
 
 	/** Where the queue came from, e.g. "library" or "playlist:<id>". */
 	source = $state<string | null>(null);
-	/** The list on screen right now: what the bar's play/shuffle buttons start when idle. */
-	context = $state.raw<{ source: string; tracks: Track[] }>({ source: 'library', tracks: [] });
+	/** The list on screen right now (an album, a playlist, the Library as filtered). */
+	#onScreen = $state.raw<{ source: string; tracks: Track[] } | null>(null);
 
 	current = $derived<Track | null>(this.queue[this.index] ?? null);
 	repeat = $state<RepeatMode>('off');
@@ -109,16 +110,27 @@ class Player {
 		}
 	}
 
-	/** Pages call this with the list they show, so the idle player bar can start it. */
-	setContext(source: string, tracks: Track[]) {
-		this.context = { source, tracks };
+	/** What the bar's play/shuffle buttons start when idle: the list on screen, else the library. */
+	get context(): { source: string; tracks: Track[] } {
+		return this.#onScreen ?? { source: 'library', tracks: library.tracks };
 	}
 
-	/** Start the on-screen list: shuffled if asked to, or if it's remembered that way. */
+	/** Pages call this in an $effect with the list they show, so the idle player bar can start
+	 * it. Returns the cleanup for when the page closes. */
+	setContext(source: string, tracks: Track[]) {
+		const shown = { source, tracks };
+		this.#onScreen = shown;
+		return () => {
+			if (this.#onScreen === shown) this.#onScreen = null;
+		};
+	}
+
+	/** Start the on-screen list: shuffled if asked to, or if it's remembered that way. The
+	 * library always starts shuffled. */
 	playContext(shuffle: boolean) {
 		const { source, tracks } = this.context;
 		if (shuffle) shuffles.set(source, true);
-		const on = shuffle || shuffles.isOn(source);
+		const on = shuffle || !shuffles.remembers(source) || shuffles.isOn(source);
 		this.playQueue(tracks, on ? -1 : 0, { shuffle: on, source });
 	}
 
