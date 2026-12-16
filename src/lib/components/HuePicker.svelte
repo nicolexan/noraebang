@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Theme Color" title, reset and value, and the rainbow hue slider. Used by the header's
+	// "Theme Color" title, paint bucket, reset and value, and the rainbow hue slider. Used by the header's
 	// palette popover (wide screens) and the phone menu.
 	import { DEFAULT_HUE, theme } from '#lib/theme.svelte.ts';
 	import Icon from './Icon.svelte';
@@ -8,8 +8,17 @@
 <div class="hue-picker">
 	<div class="row">
 		<h2>Theme Color</h2>
+		<button
+			class="tool"
+			aria-label="Colour the background too"
+			title={theme.paint ? 'Plain background' : 'Colour the background too'}
+			aria-pressed={theme.paint}
+			onclick={() => theme.togglePaint()}
+		>
+			<Icon name="bucket" size={16} />
+		</button>
 		{#if theme.hue !== DEFAULT_HUE}
-			<button class="reset" aria-label="Reset to default" title="Reset to default" onclick={() => theme.resetHue()}>
+			<button class="tool" aria-label="Reset to default" title="Reset to default" onclick={() => theme.resetHue()}>
 				<Icon name="reset" size={14} />
 			</button>
 		{/if}
@@ -56,7 +65,7 @@
 		border-radius: 4px;
 		background: var(--accent);
 	}
-	.reset {
+	.tool {
 		display: grid;
 		place-items: center;
 		width: 1.8rem;
@@ -69,8 +78,12 @@
 		color: var(--muted);
 		cursor: pointer;
 	}
-	.reset:hover {
+	.tool:hover {
 		color: var(--accent);
+	}
+	.tool[aria-pressed='true'] {
+		color: var(--accent);
+		box-shadow: var(--inset);
 	}
 	.value {
 		min-width: 2.6rem;

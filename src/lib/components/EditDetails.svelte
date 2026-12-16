@@ -393,7 +393,7 @@
 		color: var(--accent);
 	}
 	.error {
-		color: #d0564c;
+		color: var(--danger);
 		font-size: 0.9rem;
 	}
 </style>

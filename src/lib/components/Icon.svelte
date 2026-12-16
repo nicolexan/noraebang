@@ -43,7 +43,8 @@
 		| 'grid'
 		| 'funnel'
 		| 'cloud'
-		| 'downloaded';
+		| 'downloaded'
+		| 'bucket';
 </script>
 
 <script lang="ts">
@@ -155,6 +156,9 @@
 	{:else if name === 'downloaded'}
 		<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" />
 		<path d="M12 7.5v8M8.5 12.5 12 16l3.5-3.5" stroke="var(--bg)" stroke-width="2" />
+	{:else if name === 'bucket'}
+		<path d="m10.5 3 8.6 8.6-7.2 7.2a2 2 0 0 1-2.8 0l-5.8-5.8a2 2 0 0 1 0-2.8l7.2-7.2M2.8 11.6h16.3" />
+		<path d="M21 15.2s1.6 2 1.6 3.2a1.6 1.6 0 0 1-3.2 0c0-1.2 1.6-3.2 1.6-3.2Z" fill="currentColor" stroke-width="1" />
 	{:else if name === 'funnel'}
 		<path d="M4 5h16l-6.2 7.4V18l-3.6 1.8v-7.4Z" />
 	{:else if name === 'grid'}

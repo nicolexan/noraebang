@@ -64,6 +64,8 @@ body::before {
 	--accent: oklch(0.66 0.12 var(--hue));
 	/* Brighter, more saturated accent for thin things (slider fill) that would otherwise look muted. */
 	--accent-vivid: oklch(0.68 0.17 var(--hue));
+	--on-accent: #1f1f1e; /* icons on an accent-coloured button */
+	--danger: #d0564c; /* errors, Delete */
 	/* Width of the right-hand side panels (queue, add songs). */
 	--side-w: 320px;
 	--shadow-dark: rgba(158, 158, 152, 0.55);
@@ -92,6 +94,33 @@ body::before {
 	--shadow-dark: rgba(10, 10, 12, 0.6);
 	--shadow-light: rgba(70, 72, 78, 0.45);
 	color-scheme: dark;
+}
+
+/* Painted backgrounds (paint bucket in the theme menu): the whole page takes the accent's hue.
+   Light: pastel with a deep accent. Dark: deep with a light accent. The lightness values keep
+   text, muted text and accent readable (4.5:1 or better) at every hue. */
+:root[data-theme='light'][data-paint] {
+	--bg: oklch(0.91 0.045 var(--hue));
+	--surface: var(--bg);
+	--text: oklch(0.25 0.03 var(--hue));
+	--muted: oklch(0.48 0.035 var(--hue));
+	--accent: oklch(0.46 0.13 var(--hue));
+	--accent-vivid: oklch(0.55 0.17 var(--hue));
+	--on-accent: #fff;
+	--danger: #a32a20;
+	--shadow-dark: oklch(0.7 0.06 var(--hue) / 0.55);
+	--shadow-light: oklch(0.985 0.015 var(--hue));
+}
+:root[data-theme='dark'][data-paint] {
+	--bg: oklch(0.28 0.05 var(--hue));
+	--surface: var(--bg);
+	--text: oklch(0.95 0.01 var(--hue));
+	--muted: oklch(0.73 0.03 var(--hue));
+	--accent: oklch(0.84 0.1 var(--hue));
+	--accent-vivid: oklch(0.82 0.14 var(--hue));
+	--danger: #f2938a;
+	--shadow-dark: oklch(0.15 0.04 var(--hue) / 0.65);
+	--shadow-light: oklch(0.42 0.06 var(--hue) / 0.45);
 }
 
 /* ---------- Base ---------- */

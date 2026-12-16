@@ -164,7 +164,7 @@
 		color: var(--muted);
 	}
 	.error {
-		color: #d0564c;
+		color: var(--danger);
 		font-size: 0.88rem;
 	}
 </style>

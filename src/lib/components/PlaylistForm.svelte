@@ -96,7 +96,7 @@
 		padding: 0.5rem 0;
 		border: 0;
 		background: none;
-		color: #d0564c;
+		color: var(--danger);
 		font: 600 0.95rem var(--font-body);
 		cursor: pointer;
 	}
@@ -108,7 +108,7 @@
 		cursor: default;
 	}
 	.error {
-		color: #d0564c;
+		color: var(--danger);
 		font-size: 0.9rem;
 	}
 </style>

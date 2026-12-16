@@ -9,17 +9,21 @@
 			// Apply the saved theme + accent hue before first paint (no flash of the wrong theme).
 			// Kept in sync with src/lib/theme.svelte.ts.
 			(function () {
-				var d = document.documentElement, mode = null, hue = null;
+				var d = document.documentElement, mode = null, hue = null, paint = null;
 				try {
 					mode = localStorage.getItem('noraebang:theme');
 					hue = localStorage.getItem('noraebang:hue');
+					paint = localStorage.getItem('noraebang:paint');
 				} catch (e) {}
 				if (mode !== 'light' && mode !== 'dark')
 					mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 				d.dataset.theme = mode;
 				if (hue !== null && !isNaN(+hue)) d.style.setProperty('--hue', +hue);
+				if (paint === 'on') d.dataset.paint = 'on';
 				document.querySelector('meta[name="theme-color"]').content =
-					mode === 'dark' ? '#26272b' : '#e9e9e7';
+					paint === 'on'
+						? 'oklch(' + (mode === 'dark' ? '0.28 0.05 ' : '0.91 0.045 ') + (hue === null || isNaN(+hue) ? 240 : +hue) + ')'
+						: mode === 'dark' ? '#26272b' : '#e9e9e7';
 			})();
 		</script>
 		<!-- White logo by default; black when the browser is in light mode so it stays visible. -->

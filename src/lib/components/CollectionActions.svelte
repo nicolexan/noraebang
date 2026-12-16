@@ -68,7 +68,7 @@
 		width: 4rem;
 		height: 4rem;
 		background: var(--accent);
-		color: #1f1f1e; /* dark on the accent reads well in both light and dark mode */
+		color: var(--on-accent);
 	}
 	@media (max-width: 640px) {
 		.side {

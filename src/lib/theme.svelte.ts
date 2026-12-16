@@ -1,5 +1,5 @@
 /**
- * Light/dark mode and the accent hue, saved per device. The inline script in app.html applies
+ * Light/dark mode, the accent hue and painted backgrounds, saved per device. The inline script in app.html applies
  * the saved values before first paint; this keeps them in sync afterwards.
  * Until the user picks a mode, the app follows the system setting (and its changes).
  */
@@ -7,6 +7,7 @@ import { setSystemBarsDark } from './native';
 
 const MODE_KEY = 'noraebang:theme';
 const HUE_KEY = 'noraebang:hue';
+const PAINT_KEY = 'noraebang:paint';
 export const DEFAULT_HUE = 240; // the original light blue
 
 type Mode = 'light' | 'dark';
@@ -30,6 +31,8 @@ function write(key: string, value: string | null) {
 class Theme {
 	mode = $state<Mode>('light');
 	hue = $state(DEFAULT_HUE);
+	/** Paint bucket: the background takes the accent's colour too (see app.css). */
+	paint = $state(false);
 	#started = false;
 
 	/** Pick up what app.html applied, and follow the system until the user chooses. */
@@ -38,6 +41,7 @@ class Theme {
 		this.#started = true;
 		this.mode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 		void setSystemBarsDark(this.mode === 'dark');
+		this.paint = document.documentElement.dataset.paint === 'on';
 		const saved = Number(read(HUE_KEY));
 		if (read(HUE_KEY) !== null && Number.isFinite(saved)) this.hue = saved;
 
@@ -57,6 +61,15 @@ class Theme {
 		this.hue = Math.round(((hue % 360) + 360) % 360);
 		document.documentElement.style.setProperty('--hue', String(this.hue));
 		write(HUE_KEY, this.hue === DEFAULT_HUE ? null : String(this.hue));
+		this.#browserBar();
+	}
+
+	togglePaint() {
+		this.paint = !this.paint;
+		if (this.paint) document.documentElement.dataset.paint = 'on';
+		else delete document.documentElement.dataset.paint;
+		write(PAINT_KEY, this.paint ? 'on' : null);
+		this.#browserBar();
 	}
 
 	resetHue() {
@@ -66,9 +79,17 @@ class Theme {
 	#apply(mode: Mode) {
 		this.mode = mode;
 		document.documentElement.dataset.theme = mode;
-		const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-		if (meta) meta.content = mode === 'dark' ? '#26272b' : '#e9e9e7';
+		this.#browserBar();
 		void setSystemBarsDark(mode === 'dark');
+	}
+
+	/** The browser's own bar matches the page background (--bg in app.css; also in app.html). */
+	#browserBar() {
+		const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+		if (!meta) return;
+		const dark = this.mode === 'dark';
+		if (this.paint) meta.content = `oklch(${dark ? '0.28 0.05' : '0.91 0.045'} ${this.hue})`;
+		else meta.content = dark ? '#26272b' : '#e9e9e7';
 	}
 }
 

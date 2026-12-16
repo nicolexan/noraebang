@@ -80,7 +80,7 @@
 		background: var(--accent);
 	}
 	.bad {
-		background: #d0564c;
+		background: var(--danger);
 	}
 	.link {
 		padding: 0;

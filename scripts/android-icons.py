@@ -1,8 +1,10 @@
-# Regenerate the Android launcher icons + splash from design/logos/large logo.png.
+# Regenerate the Android launcher icons + splash.
 # Usage (needs Pillow):  python scripts/android-icons.py .
-"""Android launcher icons + splash from design/logos/large logo.png (white bg, black ink)."""
+"""Launcher icon: the initials (design/logos/white transparent initials.png) raised out of the
+app's own background colour, in light and dark (Android picks by the phone's theme), plus a plain
+one-colour version for themed icons. Splash: the dog logo (design/logos/large logo.png)."""
 import math, os, sys
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 repo = sys.argv[1]
 res = os.path.join(repo, "android/app/src/main/res")
@@ -13,7 +15,6 @@ gray = ImageOps.grayscale(src)
 ink = gray.point(lambda v: 255 if v < 200 else 0)
 bbox = ink.getbbox()
 art = src.crop(bbox)
-art_gray = gray.crop(bbox)
 ink_c = ink.crop(bbox)
 w, h = art.size
 cx, cy = w / 2, h / 2
@@ -30,16 +31,57 @@ def place(size, radius, bg=(255, 255, 255, 255)):
     canvas.alpha_composite(a, (round(W / 2 - cx * s), round(H / 2 - cy * s)))
     return canvas
 
-def mono(size, radius):
-    """Themed (Android 13+) icon: the ink only, as alpha."""
-    s = radius / r_ink
-    g = art_gray.resize((max(1, round(w * s)), max(1, round(h * s))), Image.LANCZOS)
-    alpha = g.point(lambda v: max(0, min(255, (230 - v) * 255 // 130)))
-    layer = Image.new("RGBA", g.size, (0, 0, 0, 255))
-    layer.putalpha(alpha)
-    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    canvas.alpha_composite(layer, (round(size / 2 - cx * s), round(size / 2 - cy * s)))
+# ---------------------------------------------------------------- launcher icon
+DP = 16  # drawn at 16 px per dp, then scaled down for each screen density
+ICON = 108 * DP
+LIGHT, DARK = (233, 233, 231), (38, 39, 43)  # the app's --bg in each theme (see src/app.css)
+
+def initials():
+    """The letters as a mask on the 108dp icon canvas, inside its 66dp safe circle."""
+    logo = Image.open(os.path.join(repo, "design/logos/white transparent initials.png")).convert("RGBA")
+    # White letters only: the file has a thin dark shadow of its own around them.
+    m = ImageChops.multiply(logo.getchannel("A"), ImageOps.grayscale(logo.convert("RGB")))
+    m = m.crop(m.point(lambda v: 255 if v > 128 else 0).getbbox())
+    p = m.load()
+    far = max(math.hypot(x - m.width / 2, y - m.height / 2)
+              for y in range(0, m.height, 2) for x in range(0, m.width, 2) if p[x, y] > 128)
+    k = 29 * DP / far
+    m = m.resize((round(m.width * k), round(m.height * k)), Image.LANCZOS)
+    canvas = Image.new("L", (ICON, ICON), 0)
+    canvas.paste(m, ((ICON - m.width) // 2, (ICON - m.height) // 2))
     return canvas
+
+def raised(mask, base, light, light_a, dark_a):
+    """Letters in the background's own colour: light from the top left, shadow to the bottom right."""
+    im = Image.new("RGB", mask.size, base)
+    def paint(color, m, alpha):
+        im.paste(Image.new("RGB", mask.size, color), (0, 0), m.point(lambda v: int(v * alpha)))
+    def cast(dp, blur):
+        return ImageChops.offset(mask, round(dp * DP), round(dp * DP)).filter(ImageFilter.GaussianBlur(blur * DP))
+    paint((0, 0, 0), cast(1.4, 1.2), dark_a)
+    paint((0, 0, 0), cast(0.5, 0.3), dark_a * 0.6)
+    paint(light, cast(-1.1, 0.9), light_a)
+    paint(light, cast(-0.4, 0.2), light_a * 0.7)
+    im.paste(Image.new("RGB", mask.size, base), (0, 0), mask)
+    for color, d, a in ((light, 0.5, light_a * 0.8), ((0, 0, 0), -0.5, dark_a * 0.5)):
+        rim = ImageChops.subtract(mask, ImageChops.offset(mask, round(d * DP), round(d * DP)))
+        paint(color, ImageChops.multiply(rim.filter(ImageFilter.GaussianBlur(0.2 * DP)), mask), a)
+    return im
+
+letters = initials()
+icon_light = raised(letters, LIGHT, (255, 255, 255), 1, 0.38)
+icon_dark = raised(letters, DARK, (150, 153, 166), 0.8, 0.8)
+
+def mono(size):
+    """Themed (Android 13+) icon: just the letters, see-through around them."""
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    canvas.putalpha(letters.resize((size, size), Image.LANCZOS))
+    return canvas
+
+def legacy(size):
+    """48dp full-bleed icon for old launchers: the middle 72dp of the light one."""
+    edge = 18 * DP
+    return icon_light.crop((edge, edge, ICON - edge, ICON - edge)).resize((size, size), Image.LANCZOS)
 
 def masked(img, shape):
     m = Image.new("L", img.size, 0)
@@ -56,14 +98,18 @@ def masked(img, shape):
 dens = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 for name, k in dens.items():
     d = os.path.join(res, f"mipmap-{name}")
-    # Adaptive icon layers: 108dp canvas, safe circle 66dp across (radius 33dp; 31 leaves a margin).
+    # Adaptive icon layers (108dp). Only the foreground has a dark twin: a night copy of
+    # ic_launcher.png itself would win over the adaptive icon.
     fg = round(108 * k)
-    place(fg, 31 * k).save(os.path.join(d, "ic_launcher_foreground.png"))
-    mono(fg, 31 * k).save(os.path.join(d, "ic_launcher_monochrome.png"))
+    night = os.path.join(res, f"mipmap-night-{name}")
+    os.makedirs(night, exist_ok=True)
+    icon_light.resize((fg, fg), Image.LANCZOS).save(os.path.join(d, "ic_launcher_foreground.png"))
+    icon_dark.resize((fg, fg), Image.LANCZOS).save(os.path.join(night, "ic_launcher_foreground.png"))
+    mono(fg).save(os.path.join(d, "ic_launcher_monochrome.png"))
     # Legacy icons (before Android 8 launchers / some launchers): 48dp, full bleed.
     n = round(48 * k)
-    masked(place(n, n * 0.40), "rounded").save(os.path.join(d, "ic_launcher.png"))
-    masked(place(n, n * 0.40), "circle").save(os.path.join(d, "ic_launcher_round.png"))
+    masked(legacy(n), "rounded").save(os.path.join(d, "ic_launcher.png"))
+    masked(legacy(n), "circle").save(os.path.join(d, "ic_launcher_round.png"))
     # Android 12+ splash icon: 288dp canvas, shown inside a 192dp circle (radius 96; 90 margin).
     sd = os.path.join(res, f"drawable-{name}")
     os.makedirs(sd, exist_ok=True)

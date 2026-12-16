@@ -207,7 +207,7 @@
 		font-size: 1.5rem;
 	}
 	.failed {
-		color: #d0564c;
+		color: var(--danger);
 	}
 	.btn:disabled {
 		opacity: 0.5;
@@ -242,7 +242,7 @@
 		color: var(--accent);
 	}
 	.error .state-icon {
-		color: #d0564c;
+		color: var(--danger);
 	}
 	.info {
 		flex: 1;
@@ -264,7 +264,7 @@
 		font-size: 0.88rem;
 	}
 	.error .status {
-		color: #d0564c;
+		color: var(--danger);
 	}
 	.bar {
 		height: 6px;
