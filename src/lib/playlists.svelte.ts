@@ -23,7 +23,7 @@ class Playlists {
 	order = $state<string[]>([]);
 	loading = $state(false);
 	error = $state<string | null>(null);
-	#loadedAt = 0;
+	#loadedAt = $state(0); // reactive: pages opened directly wait on `loaded`
 	#inflight: Promise<void> | null = null;
 
 	constructor() {

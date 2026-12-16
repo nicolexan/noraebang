@@ -88,8 +88,8 @@ class Theme {
 		const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 		if (!meta) return;
 		const dark = this.mode === 'dark';
-		if (this.paint) meta.content = `oklch(${dark ? '0.28 0.05' : '0.91 0.045'} ${this.hue})`;
-		else meta.content = dark ? '#26272b' : '#e9e9e7';
+		if (this.paint) meta.content = `oklch(${dark ? '0.23 0.047' : '0.91 0.045'} ${this.hue})`;
+		else meta.content = dark ? '#0e0e10' : '#e9e9e7';
 	}
 }
 

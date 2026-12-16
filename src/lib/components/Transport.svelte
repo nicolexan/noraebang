@@ -69,7 +69,8 @@
 		color: var(--muted);
 	}
 	.big {
-		gap: 1.5rem;
+		/* five buttons (17rem) and the page's margins: tighten the gaps on narrow phones */
+		gap: clamp(0.4rem, (100vw - 20.5rem) / 4, 1.5rem);
 	}
 	.big .icon-btn {
 		width: 3.4rem;

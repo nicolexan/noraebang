@@ -34,7 +34,7 @@ def place(size, radius, bg=(255, 255, 255, 255)):
 # ---------------------------------------------------------------- launcher icon
 DP = 16  # drawn at 16 px per dp, then scaled down for each screen density
 ICON = 108 * DP
-LIGHT, DARK = (233, 233, 231), (38, 39, 43)  # the app's --bg in each theme (see src/app.css)
+LIGHT, DARK = (233, 233, 231), (38, 39, 43)  # the app's light --bg, and a dark grey
 
 def initials():
     """The letters as a mask on the 108dp icon canvas, inside its 66dp safe circle."""

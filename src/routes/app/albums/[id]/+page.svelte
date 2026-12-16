@@ -59,7 +59,7 @@
 			<h1>{album.title}</h1>
 			<p class="artist">{album.artist}</p>
 			<p class="meta">
-				{#if album.year}{album.year} · {/if}{tracks.length}
+				{#if album.year}{`${album.year} · `}{/if}{tracks.length}
 				{tracks.length === 1 ? 'song' : 'songs'} · {formatTime(album.durationSec)}
 			</p>
 

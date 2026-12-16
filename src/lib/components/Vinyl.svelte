@@ -46,7 +46,11 @@
 		/* One speed everywhere: the turntable and the records behind covers turn together. */
 		animation: spin 10.8s linear infinite;
 		animation-play-state: paused;
+	}	/* Near-black theme: a slightly lighter rim, just enough to tell the record from the page. */
+	:global([data-theme='dark']:not([data-paint])) .disc {
+		box-shadow: inset 0 0 0 0.8cqw #232428;
 	}
+
 	.disc.spinning {
 		animation-play-state: running;
 	}

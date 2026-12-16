@@ -27,7 +27,7 @@
 		{
 			icon: 'list',
 			title: 'Customizable playlists',
-			body: 'Custom names, cover art and descriptions, with my favourites pinned to the top.'
+			body: 'Custom names, cover art and descriptions. Drag songs and playlists into any order, with favourites pinned to the top.'
 		},
 		{
 			icon: 'tag',
@@ -35,20 +35,42 @@
 			body: 'Tags are read straight from each file, so the library sorts itself by genre, artist and album.'
 		},
 		{
+			icon: 'music',
+			title: 'A turntable to look at',
+			body: 'Now Playing spins the album art on a record. On a phone, swipe it to skip and tap it to pause.'
+		},
+		{
 			icon: 'shuffle',
-			title: 'Shuffle & queue',
-			body: 'Shuffle any playlist, line songs up, and control playback from the lock screen or headphones.'
+			title: 'Picks up anywhere',
+			body: 'Recently played songs and shuffle settings follow me between the web and my phone.'
+		},
+		{
+			icon: 'edit',
+			title: 'Fix it in the app',
+			body: 'Wrong title or an ugly cover? Edits are written back into the MP3 itself.'
+		},
+		{
+			icon: 'bucket',
+			title: 'Any colour I like',
+			body: 'Pick an accent, then pour it over the whole app, in light or dark.'
 		},
 		{
 			icon: 'phone',
 			title: 'Offline on Android',
-			body: 'Download playlists to my phone for flights, then clear them with one tap and stream again.'
+			body: 'Download albums and playlists to my phone for flights, then clear them with one tap.'
 		},
 		{
 			icon: 'lock',
 			title: 'Private by design',
 			body: 'Invite-only Google sign-in. Each listener gets their own separate library.'
 		}
+	];
+
+	// Screenshots of the real app, filled with an invented library (static/img/app).
+	const phones = [
+		{ name: 'phone-library', alt: 'The library on a phone in deep violet, with pinned covers', caption: 'Pinned favourites first' },
+		{ name: 'phone-playlist', alt: 'A playlist page on a phone in pastel pink', caption: 'Playlists with their own covers' },
+		{ name: 'phone-now-playing', alt: 'The turntable on a phone in deep teal', caption: 'Swipe the record to skip' }
 	];
 
 	const stack = [
@@ -71,6 +93,15 @@
 	<meta property="og:image" content="https://noraebang.nicolexan.com/og.png" />
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
+
+<!-- A desktop screenshot that follows light/dark mode. -->
+{#snippet wide(name: string, alt: string, caption: string)}
+	<figure>
+		<img class="shot only-light" src="/img/app/{name}-light.webp" {alt} width="1920" height="1200" loading="lazy" decoding="async" />
+		<img class="shot only-dark" src="/img/app/{name}-dark.webp" {alt} width="1920" height="1200" loading="lazy" decoding="async" />
+		<figcaption>{caption}</figcaption>
+	</figure>
+{/snippet}
 
 <header class="nav">
 	<a href="/" class="brand" aria-label="noraebang home">
@@ -144,6 +175,30 @@
 				<button class="icon-btn" aria-label="Next (demo)" tabindex="-1"><Icon name="next" /></button>
 			</div>
 		</div>
+	</section>
+
+	<section class="preview" aria-labelledby="preview-title">
+		<h2 id="preview-title" class="section-title">A look inside</h2>
+		<p class="muted">
+			This is the real app with a made-up library. The songs, artists and covers here are all invented.
+		</p>
+
+		{@render wide('library', 'The library: pinned covers, genre filters, songs and the player', 'The library')}
+		{@render wide('now-playing', 'Now Playing: a turntable with the album art on the record', 'Now Playing')}
+
+		<h3 class="phones-title">And on my phone, in any colour</h3>
+		<div class="phones">
+			{#each phones as p (p.name)}
+				<figure>
+					<img class="shot phone" src="/img/app/{p.name}.webp" alt={p.alt} width="780" height="1688" loading="lazy" decoding="async" />
+					<figcaption>{p.caption}</figcaption>
+				</figure>
+			{/each}
+		</div>
+		<figure class="sideways">
+			<img class="shot phone" src="/img/app/landscape.webp" alt="A phone on its side: the album cover leaning against the turntable" width="1688" height="780" loading="lazy" decoding="async" />
+			<figcaption>Turn it sideways and leave it on the desk</figcaption>
+		</figure>
 	</section>
 
 	<section class="features" aria-labelledby="features-title">
@@ -338,6 +393,46 @@
 		height: 4rem;
 	}
 
+	/* ---------- Screenshots ---------- */
+	.preview {
+		padding-block: clamp(2rem, 5vw, 4rem);
+	}
+	figure {
+		margin: 2.25rem 0 0;
+	}
+	figcaption {
+		margin-top: 0.9rem;
+		text-align: center;
+		font-size: 0.92rem;
+		color: var(--muted);
+	}
+	.shot {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: clamp(14px, 2.2vw, 26px);
+		box-shadow: var(--raise);
+	}
+	.phones-title {
+		margin-top: 3.5rem;
+		font-size: 1.6rem;
+		text-align: center;
+	}
+	.phones {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: clamp(1rem, 4vw, 3.5rem);
+		width: min(900px, 100%);
+		margin-inline: auto;
+	}
+	.phone {
+		border-radius: clamp(18px, 3vw, 34px);
+	}
+	.sideways {
+		width: min(760px, 100%);
+		margin-inline: auto;
+	}
+
 	/* ---------- Features ---------- */
 	.section-title {
 		font-size: clamp(1.8rem, 3.5vw, 2.4rem);
@@ -428,6 +523,21 @@
 		.hero,
 		.how {
 			grid-template-columns: 1fr;
+		}
+	}
+	/* Phones: swipe through the phone screenshots instead of shrinking them. */
+	@media (max-width: 640px) {
+		.phones {
+			display: flex;
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			margin-inline: -1rem;
+			width: auto;
+			padding: 0 1rem 1rem;
+		}
+		.phones figure {
+			flex: 0 0 68%;
+			scroll-snap-align: center;
 		}
 	}
 	@media (max-width: 480px) {

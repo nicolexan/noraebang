@@ -22,8 +22,8 @@
 				if (paint === 'on') d.dataset.paint = 'on';
 				document.querySelector('meta[name="theme-color"]').content =
 					paint === 'on'
-						? 'oklch(' + (mode === 'dark' ? '0.28 0.05 ' : '0.91 0.045 ') + (hue === null || isNaN(+hue) ? 240 : +hue) + ')'
-						: mode === 'dark' ? '#26272b' : '#e9e9e7';
+						? 'oklch(' + (mode === 'dark' ? '0.23 0.047 ' : '0.91 0.045 ') + (hue === null || isNaN(+hue) ? 240 : +hue) + ')'
+						: mode === 'dark' ? '#0e0e10' : '#e9e9e7';
 			})();
 		</script>
 		<!-- White logo by default; black when the browser is in light mode so it stays visible. -->

@@ -32,7 +32,7 @@ class Library {
 	error = $state<string | null>(null);
 	/** Song edits that are still saving: layered over whatever the server sends back. */
 	overlay: ((t: Track) => Track) | null = null;
-	#loadedAt = 0;
+	#loadedAt = $state(0); // reactive: pages opened directly wait on `loaded`
 	#inflight: Promise<void> | null = null;
 
 	constructor() {
