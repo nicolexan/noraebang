@@ -51,8 +51,8 @@
 		},
 		{
 			icon: 'bucket',
-			title: 'Any colour I like',
-			body: 'Pick an accent, then pour it over the whole app, in light or dark.'
+			title: 'Any look I like',
+			body: 'Pick an accent colour and a title font, then pour the colour over the whole app, in light or dark.'
 		},
 		{
 			icon: 'phone',
@@ -68,9 +68,10 @@
 
 	// Screenshots of the real app, filled with an invented library (static/img/app).
 	const phones = [
-		{ name: 'phone-library', alt: 'The library on a phone in deep violet, with pinned covers', caption: 'Pinned favourites first' },
-		{ name: 'phone-playlist', alt: 'A playlist page on a phone in pastel pink', caption: 'Playlists with their own covers' },
-		{ name: 'phone-now-playing', alt: 'The turntable on a phone in deep teal', caption: 'Swipe the record to skip' }
+		{ name: 'phone-playlist', alt: 'A playlist page on a phone in peach, with a pen-written title', caption: 'Playlists with their own covers' },
+		{ name: 'phone-album', alt: 'An album page on a phone in deep violet, with an ornate script title', caption: 'Albums, dressed up' },
+		{ name: 'phone-now-playing', alt: 'The turntable on a phone in deep blue', caption: 'Swipe the record to skip' },
+		{ name: 'phone-theme', alt: 'The theme menu on a phone, with a colour slider and eight title fonts', caption: 'Pick a colour and a title font' }
 	];
 
 	const stack = [
@@ -187,7 +188,7 @@
 		{@render wide('library', 'The library: pinned covers, genre filters, songs and the player', 'The library')}
 		{@render wide('now-playing', 'Now Playing: a turntable with the album art on the record', 'Now Playing')}
 
-		<h3 class="phones-title">And on my phone, in any colour</h3>
+		<h3 class="phones-title">And on my phone, in any colour and font</h3>
 		<div class="phones">
 			{#each phones as p (p.name)}
 				<figure>
@@ -428,10 +429,8 @@
 	}
 	.phones {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: clamp(1rem, 4vw, 3.5rem);
-		width: min(900px, 100%);
-		margin-inline: auto;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: clamp(1rem, 2.6vw, 2rem);
 	}
 	.phone {
 		border-radius: clamp(18px, 3vw, 34px);
@@ -534,7 +533,7 @@
 		}
 	}
 	/* Phones: swipe through the phone screenshots instead of shrinking them. */
-	@media (max-width: 640px) {
+	@media (max-width: 720px) {
 		.phones {
 			display: flex;
 			overflow-x: auto;
@@ -544,7 +543,7 @@
 			padding: 0 1rem 1rem;
 		}
 		.phones figure {
-			flex: 0 0 68%;
+			flex: 0 0 min(68%, 280px);
 			scroll-snap-align: center;
 		}
 	}
