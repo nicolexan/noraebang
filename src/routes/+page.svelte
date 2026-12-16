@@ -71,7 +71,7 @@
 		{ name: 'phone-playlist', alt: 'A playlist page on a phone in peach, with a pen-written title', caption: 'Playlists with their own covers' },
 		{ name: 'phone-album', alt: 'An album page on a phone in deep violet, with an ornate script title', caption: 'Albums, dressed up' },
 		{ name: 'phone-now-playing', alt: 'The turntable on a phone in deep blue', caption: 'Swipe the record to skip' },
-		{ name: 'phone-theme', alt: 'The theme menu on a phone, with a colour slider and eight title fonts', caption: 'Pick a colour and a title font' }
+		{ name: 'phone-theme', alt: 'The theme menu on a phone in pastel blue, with a colour slider and eight title fonts', caption: 'Pick a colour and a title font' }
 	];
 
 	const stack = [
@@ -198,7 +198,7 @@
 			{/each}
 		</div>
 		<figure class="sideways">
-			<img class="shot phone" src="/img/app/landscape.webp" alt="A phone on its side: the album cover leaning against the turntable" width="1688" height="780" loading="lazy" decoding="async" />
+			<img class="shot phone" src="/img/app/landscape.webp" alt="A phone on its side in deep red: the album cover leaning against the turntable" width="1688" height="780" loading="lazy" decoding="async" />
 			<figcaption>Turn it sideways and leave it on the desk</figcaption>
 		</figure>
 	</section>
