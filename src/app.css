@@ -12,6 +12,80 @@
 	unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF60;
 }
 
+/* ---------- Other title fonts (theme menu) ---------- */
+/* Open Font License; built and renamed by scripts/title-fonts.py. size-adjust evens out how big
+   they look. Korean is a separate file, only downloaded when a title uses it. */
+@font-face {
+	font-family: 'nrb-pen';
+	src: url('/fonts/titles/pen-latin.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 122%;
+	unicode-range: U+0000-017F, U+2010-203A, U+20AC, U+2122;
+}
+@font-face {
+	font-family: 'nrb-pen';
+	src: url('/fonts/titles/pen-hangul.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 122%;
+	unicode-range: U+AC00-D7A3, U+3130-318F;
+}
+@font-face {
+	font-family: 'nrb-dohyeon';
+	src: url('/fonts/titles/dohyeon-latin.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 100%;
+	unicode-range: U+0000-017F, U+2010-203A, U+20AC, U+2122;
+}
+@font-face {
+	font-family: 'nrb-dohyeon';
+	src: url('/fonts/titles/dohyeon-hangul.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 100%;
+	unicode-range: U+AC00-D7A3, U+3130-318F;
+}
+@font-face {
+	font-family: 'nrb-batang';
+	src: url('/fonts/titles/batang-latin.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 98%;
+	unicode-range: U+0000-017F, U+2010-203A, U+20AC, U+2122;
+}
+@font-face {
+	font-family: 'nrb-batang';
+	src: url('/fonts/titles/batang-hangul.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 98%;
+	unicode-range: U+AC00-D7A3, U+3130-318F;
+}
+@font-face {
+	font-family: 'nrb-myeongjo';
+	src: url('/fonts/titles/myeongjo-latin.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 98%;
+	unicode-range: U+0000-017F, U+2010-203A, U+20AC, U+2122;
+}
+@font-face {
+	font-family: 'nrb-myeongjo';
+	src: url('/fonts/titles/myeongjo-hangul.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 98%;
+	unicode-range: U+AC00-D7A3, U+3130-318F;
+}
+@font-face {
+	font-family: 'nrb-script';
+	src: url('/fonts/titles/script-latin.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 122%;
+	unicode-range: U+0000-017F, U+2010-203A, U+20AC, U+2122;
+}
+@font-face {
+	font-family: 'nrb-flourish';
+	src: url('/fonts/titles/flourish-latin.woff2') format('woff2');
+	font-display: swap;
+	size-adjust: 140%;
+	unicode-range: U+0000-017F, U+2010-203A, U+20AC, U+2122;
+}
+
 /* ---------- Design tokens (neumorphic) ---------- */
 /* Safe areas: the status bar, camera cutout and gesture bar the page draws behind (the app is
    edge to edge). The Android app injects --safe-area-inset-*; browsers provide env(). */
@@ -76,9 +150,21 @@ body::before {
 	--inset: inset 5px 5px 10px var(--shadow-dark), inset -5px -5px 10px var(--shadow-light);
 
 	--radius: 28px;
-	--font-head: 'SSShinb7', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
 	--font-body: system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic',
 		Roboto, sans-serif;
+
+	/* Titles: the choices in the theme menu (src/lib/title-font.svelte.ts). */
+	--font-default: var(--font-body);
+	--font-hand: 'SSShinb7', var(--font-body);
+	--font-pen: 'nrb-pen', var(--font-body);
+	--font-dohyeon: 'nrb-dohyeon', var(--font-body);
+	--font-batang: 'nrb-batang', var(--font-body);
+	--font-myeongjo: 'nrb-myeongjo', var(--font-body);
+	--font-script: 'nrb-script', var(--font-body);
+	--font-flourish: 'nrb-flourish', var(--font-body);
+	--font-head: var(--font-default);
+	--head-weight: 700;
+	--head-leading: 1.15;
 
 	color-scheme: light;
 }
@@ -125,6 +211,40 @@ body::before {
 	--shadow-light: oklch(0.38 0.06 var(--hue) / 0.45);
 }
 
+/* The chosen title font (set on <html> by app.html and title-font.svelte.ts). */
+:root[data-font] {
+	--head-weight: 400; /* these fonts only come in one weight */
+}
+:root[data-font='hand'] {
+	--font-head: var(--font-hand);
+}
+:root[data-font='pen'] {
+	--font-head: var(--font-pen);
+}
+:root[data-font='dohyeon'] {
+	--font-head: var(--font-dohyeon);
+}
+:root[data-font='batang'] {
+	--font-head: var(--font-batang);
+}
+:root[data-font='myeongjo'] {
+	--font-head: var(--font-myeongjo);
+}
+:root[data-font='script'] {
+	--font-head: var(--font-script);
+	--head-leading: 1.3; /* room for the loops */
+}
+:root[data-font='flourish'] {
+	--font-head: var(--font-flourish);
+	--head-leading: 1.6;
+}
+/* A title with a letter the chosen font doesn't have. */
+.plain-title {
+	--font-head: var(--font-default);
+	--head-weight: 700;
+	--head-leading: 1.15;
+}
+
 /* ---------- Base ---------- */
 *,
 *::before,
@@ -150,8 +270,8 @@ h1,
 h2,
 h3 {
 	font-family: var(--font-head);
-	font-weight: 400;
-	line-height: 1.15;
+	font-weight: var(--head-weight);
+	line-height: var(--head-leading);
 	margin: 0;
 	text-wrap: balance;
 }

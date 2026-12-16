@@ -84,6 +84,7 @@
 </script>
 
 <svelte:head>
+	<link rel="preload" href="/fonts/ssshinb7-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 	<title>{title}</title>
 	<meta name="description" content={description} />
 	<meta property="og:type" content="website" />
@@ -244,6 +245,13 @@
 	.footer {
 		width: min(1120px, 100% - 2rem);
 		margin-inline: auto;
+	}
+
+	/* The landing page always has its handwritten titles. */
+	main {
+		--font-head: var(--font-hand);
+		--head-weight: 400;
+		--head-leading: 1.15;
 	}
 
 	/* ---------- Nav ---------- */

@@ -7,6 +7,7 @@
 	import { player } from '#lib/player.svelte.ts';
 	import { describeSource } from '#lib/sources.ts';
 	import { swipe } from '#lib/swipe.ts';
+	import { titleFont } from '#lib/title-font.svelte.ts';
 	import { views } from '#lib/ui.svelte.ts';
 	import Icon from './Icon.svelte';
 	import Seek from './Seek.svelte';
@@ -96,7 +97,7 @@
 
 			<div class="info">
 				<div class="text">
-					<h2>{t.title}</h2>
+					<h2 class:plain-title={!titleFont.covers(t.title)}>{t.title}</h2>
 					<p class="artist">{player.error ?? t.artist}</p>
 					{#if t.album}<p class="album">{t.album}</p>{/if}
 				</div>
@@ -193,7 +194,7 @@
 	}
 	h2 {
 		font-size: clamp(1.8rem, 3.5vw, 2.6rem);
-		line-height: 1.15;
+		line-height: var(--head-leading);
 		overflow-wrap: anywhere;
 	}
 	.artist {

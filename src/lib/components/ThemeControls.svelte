@@ -4,6 +4,7 @@
 	import { fly } from 'svelte/transition';
 	import { theme } from '#lib/theme.svelte.ts';
 	import { editor, toast } from '#lib/ui.svelte.ts';
+	import FontPicker from './FontPicker.svelte';
 	import HuePicker from './HuePicker.svelte';
 	import Icon from './Icon.svelte';
 
@@ -54,6 +55,7 @@
 	{#if open}
 		<div class="menu neu" role="dialog" aria-label="Theme colour" transition:fly={{ y: -6, duration: 140 }}>
 			<HuePicker />
+			<FontPicker />
 		</div>
 	{/if}
 </div>

@@ -40,6 +40,10 @@ Repo secrets: `ROLE_DEPLOY` (GitHub OIDC role) and `DIST_ID` (CloudFront distrib
 Headers use SSShinb7 by 상상토끼 (sangsangfont.com), embedded under its licence. It's split into
 Latin and Hangul WOFF2 subsets so pages only download the glyphs they use.
 
+The other title fonts (`static/fonts/titles`) are trimmed, renamed copies of Google Fonts under the SIL Open Font
+License (licence files alongside): Gowun Batang, Do Hyeon, Nanum Pen Script, Nanum Myeongjo, Great Vibes and
+Monsieur La Doulaise. Rebuild them with `scripts/title-fonts.py`.
+
 # How streaming works & what it costs 
 
 ## How music gets from S3 to the browser

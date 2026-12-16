@@ -5,6 +5,7 @@
 	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
 	import { playlists } from '#lib/playlists.svelte.ts';
+	import { titleFont } from '#lib/title-font.svelte.ts';
 	import type { Track } from '#lib/types.ts';
 	import { toast, views } from '#lib/ui.svelte.ts';
 	import CollectionActions from '#lib/components/CollectionActions.svelte';
@@ -142,7 +143,7 @@
 
 		<div class="info">
 			<p class="eyebrow">Playlist</p>
-			<h1>{playlist.name}</h1>
+			<h1 class:plain-title={!titleFont.covers(playlist.name)}>{playlist.name}</h1>
 			{#if playlist.description}<p class="desc">{playlist.description}</p>{/if}
 			<p class="meta">{tracks.length} {tracks.length === 1 ? 'song' : 'songs'} · {total}</p>
 

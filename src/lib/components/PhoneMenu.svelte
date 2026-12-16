@@ -5,6 +5,7 @@
 	import { logout } from '#lib/auth.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 	import { editor, toast } from '#lib/ui.svelte.ts';
+	import FontPicker from './FontPicker.svelte';
 	import HuePicker from './HuePicker.svelte';
 	import Icon from './Icon.svelte';
 
@@ -53,7 +54,7 @@
 				<span>Dark mode</span>
 				<span class="switch" aria-hidden="true"></span>
 			</button>
-			<div class="hue"><HuePicker /></div>
+			<div class="hue"><HuePicker /><FontPicker /></div>
 			<button class="item out" onclick={logout}>
 				<Icon name="logout" size={18} />
 				<span>Sign out</span>

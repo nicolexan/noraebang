@@ -4,6 +4,7 @@
 	import { formatTime } from '#lib/format.ts';
 	import { library } from '#lib/library.svelte.ts';
 	import { player } from '#lib/player.svelte.ts';
+	import { titleFont } from '#lib/title-font.svelte.ts';
 	import { editor, picker, toast } from '#lib/ui.svelte.ts';
 	import CollectionActions from '#lib/components/CollectionActions.svelte';
 	import DownloadButton from '#lib/components/DownloadButton.svelte';
@@ -56,7 +57,7 @@
 
 		<div class="info">
 			<p class="eyebrow">Album</p>
-			<h1>{album.title}</h1>
+			<h1 class:plain-title={!titleFont.covers(album.title)}>{album.title}</h1>
 			<p class="artist">{album.artist}</p>
 			<p class="meta">
 				{#if album.year}{`${album.year} · `}{/if}{tracks.length}
