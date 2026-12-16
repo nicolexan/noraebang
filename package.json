@@ -15,7 +15,7 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"android:sync": "vite build && node scripts/native-index.js && cap sync android",
+		"android:sync": "vite build && node scripts/native-index.js && cap sync android && node scripts/android-assets.js",
 		"android:open": "cap open android"
 	},
 	"devDependencies": {

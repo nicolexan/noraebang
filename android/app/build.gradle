@@ -22,6 +22,13 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Web files: use the copy outside OneDrive that `pnpm android:sync` makes, if there is one
+    // (why: scripts/android-assets.js). Otherwise the usual src/main/assets.
+    def localAppData = System.getenv('LOCALAPPDATA')
+    def webAssets = localAppData ? new File(localAppData, 'noraebang-android-build/web-assets') : null
+    if (webAssets?.exists()) {
+        sourceSets.main.assets.setSrcDirs([webAssets])
+    }
     buildTypes {
         release {
             minifyEnabled true
