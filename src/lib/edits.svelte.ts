@@ -209,7 +209,10 @@ class Edits {
 
 	/** A save finished: show the server's copy (plus any edits still to come for this song). */
 	#settle(id: string, saved: Track | null) {
-		if (saved) this.#confirmed.set(id, saved);
+		if (saved) {
+			this.#confirmed.set(id, saved);
+			library.confirm(saved);
+		}
 		const open = (this.#open.get(id) ?? 1) - 1;
 		const base = this.#confirmed.get(id);
 		if (open > 0) {

@@ -6,7 +6,9 @@
  * offline is sent the next time the app loads.
  */
 import { api } from './api';
-import { SHUFFLE_KEY } from './auth';
+import { accountId, onSignOut } from './auth';
+
+const SHUFFLE_KEY = 'noraebang:shuffle';
 
 const SOURCE_RE = /^(album:[0-9a-f]{16}|playlist:[0-9a-f]{20})$/;
 
@@ -26,6 +28,12 @@ class Shuffles {
 		} catch {
 			/* not in a browser, or storage blocked */
 		}
+		onSignOut(() => {
+			this.#saved = [];
+			this.#unsaved = {}; // unsent changes mustn't reach the next account
+			this.#changes++;
+			localStorage.removeItem(SHUFFLE_KEY);
+		});
 	}
 
 	/** Only albums and playlists remember shuffle (not the whole library). */
@@ -70,6 +78,7 @@ class Shuffles {
 			const next = Object.entries(this.#unsaved)[0];
 			if (!next) return;
 			const [source, on] = next;
+			const account = accountId();
 			try {
 				await api('/shuffle', {
 					method: 'PUT',
@@ -79,6 +88,7 @@ class Shuffles {
 			} catch {
 				return; // still unsaved: sent again on the next change or load
 			}
+			if (accountId() !== account) return; // signed out meanwhile
 			const others = this.#saved.filter((s) => s !== source);
 			this.#saved = on ? [...others, source] : others;
 			// Changed again meanwhile? Then it stays unsaved and goes round once more.

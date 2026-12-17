@@ -3,8 +3,8 @@
  * nothing extra to store, except which albums you've pinned, which is saved via the API.
  */
 import { api } from './api';
-import { readOffline, saveOffline } from './offline';
 import { library } from './library.svelte';
+import { SyncedList } from './synced-list.svelte';
 import type { Track } from './types';
 
 const UNKNOWN_ALBUM = 'Unknown Album';
@@ -81,7 +81,13 @@ class Albums {
 	/** All albums, by artist then title. */
 	all = $derived(groupAlbums(library.tracks));
 	pins = $state<Pin[]>([]);
-	#loaded = false;
+	#list = new SyncedList<Pin[]>({
+		key: 'albumPins',
+		fetch: async () => (await api<{ albums: Pin[] }>('/albums/pins')).albums,
+		show: (pins) => (this.pins = pins),
+		empty: [],
+		failed: 'Could not load your pinned albums.'
+	});
 
 	get(id: string): Album | undefined {
 		return this.all.find((a) => a.id === id);
@@ -98,33 +104,30 @@ class Albums {
 			.filter((x): x is { album: Album; pinnedAt: string } => !!x.album)
 	);
 
-	async load(force = false) {
-		if (this.#loaded && !force) return;
-		try {
-			const { albums } = await api<{ albums: Pin[] }>('/albums/pins');
-			this.pins = albums;
-			this.#loaded = true;
-			saveOffline('albumPins', albums);
-		} catch {
-			// Pins are a nicety; offline (Android app) use the copy saved on the phone.
-			if (!this.#loaded) this.pins = readOffline<Pin[]>('albumPins') ?? this.pins;
-		}
+	load(force = false): Promise<void> {
+		return this.#list.load(force);
 	}
 
 	/** Pin/unpin immediately on screen, then save; undo if saving fails. */
-	async togglePin(id: string) {
-		const before = this.pins;
-		const pinning = !this.isPinned(id);
-		this.pins = pinning
-			? [...before, { id, pinnedAt: new Date().toISOString() }]
-			: before.filter((p) => p.id !== id);
-		try {
-			await api(`/albums/${id}/pin`, { method: pinning ? 'PUT' : 'DELETE' });
-		} catch (err) {
-			this.pins = before;
-			throw err;
-		}
-		return pinning;
+	togglePin(id: string): Promise<boolean> {
+		return this.#list.change(async () => {
+			const before = this.pins;
+			const pinning = !this.isPinned(id);
+			const pinnedAt = new Date().toISOString();
+			const toggled = (pins: Pin[]) => {
+				const others = pins.filter((p) => p.id !== id);
+				return pinning ? [...others, { id, pinnedAt }] : others;
+			};
+			this.pins = toggled(before);
+			try {
+				await api(`/albums/${id}/pin`, { method: pinning ? 'PUT' : 'DELETE' });
+				this.#list.confirm(toggled);
+			} catch (err) {
+				this.pins = before;
+				throw err;
+			}
+			return pinning;
+		});
 	}
 }
 

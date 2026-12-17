@@ -6,12 +6,13 @@
  * The player plays the local file whenever there is one (see player.#link).
  *
  * Cover art is saved too (art/…), so covers show offline. Cover links from the API are signed and
- * change each time, so a cover is known by its path in the library bucket, which doesn't. Library
+ * change each time, so a cover is known by its path and version instead (covers.ts). Library
  * and playlists swap in the saved copy (see localArt / onArtChanged).
  *
  * What's downloaded is remembered on the phone (localStorage), next to the files themselves.
  */
 import { api } from './api';
+import { coverKey } from './covers';
 import { isNative } from './native';
 import type { Track } from './types';
 
@@ -34,16 +35,6 @@ type Saved = {
 	files: Record<string, FileInfo>;
 	arts?: Record<string, FileInfo>;
 };
-
-/** A cover's lasting identity: its path in the bucket (the signed link's query changes). */
-function artKey(url: string | undefined): string | null {
-	if (!url || url.includes('/_capacitor_file_') || url.startsWith('blob:')) return null;
-	try {
-		return new URL(url).pathname;
-	} catch {
-		return null;
-	}
-}
 
 const convert = (uri: string) => {
 	const cap = (window as { Capacitor?: { convertFileSrc?: (path: string) => string } }).Capacitor;
@@ -136,7 +127,7 @@ class Downloads {
 
 	/** The saved copy of a cover, if it's been downloaded (else null: use the link as is). */
 	localArt(url: string | undefined): string | null {
-		const key = artKey(url);
+		const key = coverKey(url);
 		const file = key ? this.arts[key] : undefined;
 		return file ? convert(file.uri) : null;
 	}
@@ -153,7 +144,7 @@ class Downloads {
 		const key = collectionKey(kind, id);
 		const artUrls = new Map<string, string>(); // key -> link to fetch it from
 		for (const url of [cover, ...tracks.map((t) => t.artUrl)]) {
-			const k = artKey(url);
+			const k = coverKey(url);
 			if (k && url && !artUrls.has(k)) artUrls.set(k, url);
 		}
 		const keptArt = this.entries[key]?.artKeys ?? [];
@@ -277,10 +268,10 @@ class Downloads {
 			let savedArt = false;
 			for (const url of job.arts) {
 				if (job.cancelled) break;
-				const k = artKey(url);
+				const k = coverKey(url);
 				if (!k || this.arts[k]) continue;
 				try {
-					const ext = k.split('.').pop()?.toLowerCase() ?? 'jpg';
+					const ext = k.split('?')[0].split('.').pop()?.toLowerCase() ?? 'jpg';
 					const name = `${k.replace(/[^a-z0-9]+/gi, '_').slice(-80)}.${ext}`;
 					const { uri } = await Filesystem.getUri({ directory: Directory.Data, path: `art/${name}` });
 					await FileTransfer.downloadFile({ url, path: uri });

@@ -7,6 +7,7 @@
  * ahead of time, and an expired link is replaced transparently (resuming where it was).
  */
 import { api } from './api';
+import { accountId, onSignOut } from './auth';
 import { downloads } from './downloads.svelte';
 import { library } from './library.svelte';
 import * as session from './media-session';
@@ -82,6 +83,20 @@ class Player {
 		} catch {
 			/* not in a browser, or storage blocked */
 		}
+		library.onRefresh = (tracks) => this.#refreshCovers(tracks);
+		onSignOut(() => {
+			this.#loadToken++; // drop a song that's still loading
+			this.#audio?.pause();
+			this.#audio?.removeAttribute('src');
+			this.queue = [];
+			this.#original = [];
+			this.index = -1;
+			this.source = null;
+			this.buffering = false;
+			this.#links.clear();
+			this.recent = [];
+			localStorage.removeItem(RECENT_KEY);
+		});
 	}
 
 	// ------------------------------------------------------------ public controls
@@ -182,6 +197,17 @@ class Player {
 		if (this.current && byId.has(this.current.id)) this.#updateMetadata();
 	}
 
+	/** The library was refreshed: queued songs take over its cover links (theirs may be from a
+	 * list saved days ago). */
+	#refreshCovers(tracks: Track[]) {
+		if (!this.queue.length) return;
+		const links = new Map(tracks.map((t) => [t.id, t.artUrl]));
+		const moved = this.#original
+			.concat(this.queue)
+			.filter((t) => links.has(t.id) && links.get(t.id) !== t.artUrl);
+		if (moved.length) this.updateTracks(moved.map((t) => ({ ...t, artUrl: links.get(t.id) })));
+	}
+
 	/** Turn shuffle on/off without interrupting the current song (and remember it for the
 	 * album or playlist that's playing). */
 	toggleShuffle() {
@@ -229,8 +255,9 @@ class Player {
 	 */
 	async loadRecent() {
 		try {
+			const account = accountId();
 			const { trackIds } = await api<{ trackIds: string[] }>('/recent');
-			this.#setRecent(trackIds);
+			if (accountId() === account) this.#setRecent(trackIds);
 		} catch {
 			/* offline: keep this device's copy */
 		}

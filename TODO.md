@@ -4,6 +4,11 @@
 - [x] **In-app metadata editing**: edit mode (pencil in the header), then pick a song or album. Rewrites the
   ID3 tags inside the MP3 in S3 (`PATCH /tracks/{id}`), saving in the background with a status pill.
 - [x] Change an album's cover art from the app (Edit album, written into each song's MP3).
+- [x] Open instantly: show the library saved on the device, then refresh it; keep covers on the device.
+- [ ] One startup request: combine the five the app makes when it opens (`/tracks`, `/playlists`,
+  `/albums/pins`, `/recent`, `/shuffle`) into a single endpoint, e.g. `GET /startup`. Mostly helps the first
+  open on a device and how soon the refresh lands. Deploy Cloud first, then the app; keep the old
+  endpoints, since the app still reloads lists one at a time.
 
 ## Fixes / polish
 - [x] "Recently played" tab in the queue panel (like Spotify).

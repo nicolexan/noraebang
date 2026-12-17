@@ -1,10 +1,8 @@
 import { api } from './api';
 import { downloads } from './downloads.svelte';
-import { readOffline, saveOffline } from './offline';
+import { keepLinks } from './covers';
+import { SyncedList } from './synced-list.svelte';
 import type { Track } from './types';
-
-// Cover-art links from the API expire after a few hours; reload the list well before that.
-const STALE_AFTER_MS = 45 * 60 * 1000;
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
@@ -26,67 +24,80 @@ function localize(t: Track): Track {
 	return local ? { ...t, artUrl: local } : t;
 }
 
+/** The list for saving: an album's songs share one long cover link, so each is stored once. */
+type Packed = { covers: string[]; tracks: (Omit<Track, 'artUrl'> & { art?: number })[] };
+
+function pack(tracks: Track[]): Packed {
+	const covers = new Map<string, number>();
+	const packed = tracks.map(({ artUrl, ...t }) => {
+		if (!artUrl) return t;
+		if (!covers.has(artUrl)) covers.set(artUrl, covers.size);
+		return { ...t, art: covers.get(artUrl) };
+	});
+	return { covers: [...covers.keys()], tracks: packed };
+}
+
+function unpack(saved: unknown): Track[] {
+	const { covers, tracks } = saved as Packed;
+	return tracks.map(({ art, ...t }) => (art === undefined ? t : { ...t, artUrl: covers[art] }));
+}
+
 class Library {
 	tracks = $state<Track[]>([]);
-	loading = $state(false);
-	error = $state<string | null>(null);
 	/** Song edits that are still saving: layered over whatever the server sends back. */
 	overlay: ((t: Track) => Track) | null = null;
-	#loadedAt = $state(0); // reactive: pages opened directly wait on `loaded`
-	#inflight: Promise<void> | null = null;
+	/** Called with the list after each refresh, so songs already queued get its cover links. */
+	onRefresh: ((tracks: Track[]) => void) | null = null;
+	#wantNewLinks = false;
+	#list = new SyncedList<Track[]>({
+		key: 'tracks',
+		fetch: async () => (await api<{ tracks: Track[] }>('/tracks')).tracks,
+		show: (tracks) => this.#show(tracks),
+		empty: [],
+		merge: (fresh, previous) => {
+			if (this.#wantNewLinks) {
+				this.#wantNewLinks = false;
+				return fresh;
+			}
+			const link = keepLinks(previous.map((t) => t.artUrl));
+			return fresh.map((t) => (t.artUrl ? { ...t, artUrl: link(t.artUrl) } : t));
+		},
+		pack,
+		unpack,
+		failed: 'Could not load your library.'
+	});
 
 	constructor() {
 		downloads.artListeners.add((removed) => {
-			if (!removed) {
-				this.tracks = this.tracks.map(localize);
-				return;
-			}
-			// A saved cover was deleted: rebuild from the copy on the phone (right away, works
-			// offline), then fetch fresh links from the server.
-			const saved = readOffline<Track[]>('tracks');
-			if (saved) this.#show(saved);
-			void this.load(true);
+			this.#list.redraw(); // right away, works offline
+			if (removed) void this.load(true); // back to online covers: make sure the links work
 		});
 	}
 
 	#show(tracks: Track[]) {
 		const shown = tracks.map(localize);
 		this.tracks = sortTracks(this.overlay ? shown.map(this.overlay) : shown);
+		this.onRefresh?.(this.tracks);
 	}
 
 	get loaded() {
-		return this.#loadedAt > 0;
+		return this.#list.loaded;
+	}
+	get loading() {
+		return this.#list.loading;
+	}
+	get error() {
+		return this.#list.error;
 	}
 
 	/** Load the track list (no-op if it's fresh, unless forced). */
 	load(force = false): Promise<void> {
-		if (this.#inflight) return this.#inflight;
-		if (!force && this.loaded && Date.now() - this.#loadedAt < STALE_AFTER_MS) {
-			return Promise.resolve();
-		}
-		this.#inflight = this.#fetch().finally(() => (this.#inflight = null));
-		return this.#inflight;
+		return this.#list.load(force);
 	}
 
-	async #fetch() {
-		this.loading = true;
-		this.error = null;
-		try {
-			const { tracks } = await api<{ tracks: Track[] }>('/tracks');
-			this.#show(tracks);
-			this.#loadedAt = Date.now();
-			saveOffline('tracks', tracks);
-		} catch (err) {
-			this.error = err instanceof Error ? err.message : 'Could not load your library.';
-			// No connection (Android app): show the copy saved on the phone instead.
-			const saved = this.loaded ? null : readOffline<Track[]>('tracks');
-			if (saved) {
-				this.#show(saved);
-				this.#loadedAt = Date.now() - STALE_AFTER_MS + 60_000; // offline copy: try the server again in a minute
-			}
-		} finally {
-			this.loading = false;
-		}
+	/** The server saved an edited song: remember its version for next time. */
+	confirm(saved: Track) {
+		this.#list.confirm((tracks) => tracks.map((t) => (t.id === saved.id ? saved : t)));
 	}
 
 	/** Swap in new versions of some songs (after editing their details). */
@@ -100,6 +111,7 @@ class Library {
 	artFailed() {
 		if (Date.now() - this.#lastArtRetry < 60_000) return;
 		this.#lastArtRetry = Date.now();
+		this.#wantNewLinks = true;
 		void this.load(true);
 	}
 }

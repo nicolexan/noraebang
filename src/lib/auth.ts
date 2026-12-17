@@ -14,8 +14,8 @@ import { isNative, NATIVE_CALLBACK, NATIVE_LOGOUT, openInBrowser } from './nativ
 
 const SESSION_KEY = 'noraebang.session';
 const PKCE_KEY = 'noraebang.pkce';
-/** This device's copy of the shuffle settings (shuffles.svelte.ts); cleared on sign-out. */
-export const SHUFFLE_KEY = 'noraebang:shuffle';
+/** Who used this device last, to notice someone else signing in after a session ran out. */
+const ACCOUNT_KEY = 'noraebang:account';
 const EXPIRY_MARGIN_MS = 60_000;
 
 export type Session = {
@@ -145,6 +145,10 @@ export async function completeLogin(url: { searchParams: { get(name: string): st
 		refreshToken: tokens.refresh_token ?? '',
 		expiresAt: Date.now() + tokens.expires_in * 1000
 	});
+	const account = accountId();
+	const last = localStorage.getItem(ACCOUNT_KEY);
+	if (last && last !== account) await forgetEverything();
+	if (account) localStorage.setItem(ACCOUNT_KEY, account);
 	return safeReturnTo(saved.returnTo);
 }
 
@@ -187,23 +191,45 @@ export async function getIdToken(): Promise<string | null> {
 	return (await refresh())?.idToken ?? null;
 }
 
-/** Name/email/photo from the ID token (display only; the API does the real checks). */
-export function profile(): Profile | null {
-	const session = load();
+function claimsOf(session: Session | null) {
 	if (!session) return null;
 	try {
 		const payload = session.idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
 		const bytes = Uint8Array.from(atob(payload), (c) => c.charCodeAt(0));
-		const claims = JSON.parse(new TextDecoder().decode(bytes));
-		return { email: claims.email, name: claims.name, picture: claims.picture };
+		return JSON.parse(new TextDecoder().decode(bytes));
 	} catch {
 		return null;
 	}
 }
 
-export function logout(): void {
+/** Name/email/photo from the ID token (display only; the API does the real checks). */
+export function profile(): Profile | null {
+	const claims = claimsOf(load());
+	return claims && { email: claims.email, name: claims.name, picture: claims.picture };
+}
+
+/** Whose library this is (an ID, not their email). Null when signed out. */
+export function accountId(): string | null {
+	return claimsOf(load())?.sub ?? null;
+}
+
+const signOutListeners = new Set<() => void | Promise<void>>();
+
+/** Whatever keeps something of the signed-in person's (on the device or in memory) clears it
+ * here, so the next person to sign in never sees it. */
+export function onSignOut(forget: () => void | Promise<void>) {
+	signOutListeners.add(forget);
+}
+
+async function forgetEverything() {
+	const all = Promise.allSettled([...signOutListeners].map(async (forget) => forget()));
+	await Promise.race([all, new Promise((done) => setTimeout(done, 1000))]);
+}
+
+export async function logout(): Promise<void> {
 	clear();
-	localStorage.removeItem(SHUFFLE_KEY); // unsent changes mustn't reach the next account
+	localStorage.removeItem(ACCOUNT_KEY);
+	await forgetEverything();
 	const params = new URLSearchParams({
 		client_id: config.clientId,
 		logout_uri: isNative() ? NATIVE_LOGOUT : `${location.origin}/`

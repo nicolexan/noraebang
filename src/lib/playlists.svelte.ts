@@ -1,10 +1,10 @@
 import { api } from './api';
 import { downloads } from './downloads.svelte';
-import { readOffline, saveOffline } from './offline';
+import { keepLinks } from './covers';
 import { resizeCover } from './image';
+import { SyncedList } from './synced-list.svelte';
 import type { Playlist } from './types';
 
-const STALE_AFTER_MS = 45 * 60 * 1000; // cover links expire after a few hours
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 type Editable = Partial<Pick<Playlist, 'name' | 'description' | 'pinned' | 'trackIds'>> & {
@@ -17,25 +17,36 @@ function localize(p: Playlist): Playlist {
 	return local ? { ...p, coverUrl: local } : p;
 }
 
+/** The list as the API sends it: the playlists, and your own order of them. */
+type Listing = { playlists: Playlist[]; order: string[] };
+
 class Playlists {
 	items = $state<Playlist[]>([]);
 	/** Your own order (playlist IDs), dragged into place on the Playlists page. */
 	order = $state<string[]>([]);
-	loading = $state(false);
-	error = $state<string | null>(null);
-	#loadedAt = $state(0); // reactive: pages opened directly wait on `loaded`
-	#inflight: Promise<void> | null = null;
+	#list = new SyncedList<Listing>({
+		key: 'playlists',
+		fetch: async () => {
+			const { playlists, order } = await api<Partial<Listing>>('/playlists');
+			return { playlists: playlists ?? [], order: order ?? [] };
+		},
+		show: ({ playlists, order }) => {
+			this.items = playlists.map(localize);
+			this.order = order;
+		},
+		empty: { playlists: [], order: [] },
+		merge: (fresh, previous) => {
+			const link = keepLinks(previous.playlists.map((p) => p.coverUrl));
+			const playlists = fresh.playlists.map((p) => (p.coverUrl ? { ...p, coverUrl: link(p.coverUrl) } : p));
+			return { ...fresh, playlists };
+		},
+		failed: 'Could not load playlists.'
+	});
 
 	constructor() {
 		downloads.artListeners.add((removed) => {
-			if (!removed) {
-				this.items = this.items.map(localize);
-				return;
-			}
-			// A saved cover was deleted: back to the phone's copy of the list, then fresh links.
-			const saved = readOffline<{ playlists: Playlist[] }>('playlists');
-			if (saved) this.items = saved.playlists.map(localize);
-			void this.load(true);
+			this.#list.redraw();
+			if (removed) void this.load(true);
 		});
 	}
 
@@ -58,7 +69,13 @@ class Playlists {
 	);
 
 	get loaded() {
-		return this.#loadedAt > 0;
+		return this.#list.loaded;
+	}
+	get loading() {
+		return this.#list.loading;
+	}
+	get error() {
+		return this.#list.error;
 	}
 
 	get(id: string): Playlist | undefined {
@@ -66,53 +83,26 @@ class Playlists {
 	}
 
 	load(force = false): Promise<void> {
-		if (this.#inflight) return this.#inflight;
-		if (!force && this.loaded && Date.now() - this.#loadedAt < STALE_AFTER_MS) {
-			return Promise.resolve();
-		}
-		this.#inflight = this.#fetch().finally(() => (this.#inflight = null));
-		return this.#inflight;
-	}
-
-	async #fetch() {
-		this.loading = true;
-		this.error = null;
-		try {
-			const { playlists, order } = await api<{ playlists: Playlist[]; order?: string[] }>(
-				'/playlists'
-			);
-			this.items = playlists.map(localize);
-			this.order = order ?? [];
-			this.#loadedAt = Date.now();
-			saveOffline('playlists', { playlists, order: this.order });
-		} catch (err) {
-			this.error = err instanceof Error ? err.message : 'Could not load playlists.';
-			// No connection (Android app): show the copy saved on the phone instead.
-			const saved = this.loaded ? null : readOffline<{ playlists: Playlist[]; order: string[] }>('playlists');
-			if (saved) {
-				this.items = saved.playlists.map(localize);
-				this.order = saved.order;
-				this.#loadedAt = Date.now() - STALE_AFTER_MS + 60_000; // offline copy: try the server again in a minute
-			}
-		} finally {
-			this.loading = false;
-		}
+		return this.#list.load(force);
 	}
 
 	/** Use `ids` as the new order (shown straight away), then save it. */
-	async setOrder(ids: string[]) {
-		const before = this.order;
-		this.order = ids;
-		try {
-			await api('/playlists/order', {
-				method: 'PUT',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ ids })
-			});
-		} catch (err) {
-			this.order = before;
-			throw err;
-		}
+	setOrder(ids: string[]) {
+		return this.#list.change(async () => {
+			const before = this.order;
+			this.order = ids;
+			try {
+				await api('/playlists/order', {
+					method: 'PUT',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ ids })
+				});
+				this.#list.confirm((l) => ({ ...l, order: ids }));
+			} catch (err) {
+				this.order = before;
+				throw err;
+			}
+		});
 	}
 
 	#replace(updated: Playlist) {
@@ -125,7 +115,9 @@ class Playlists {
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ name, description, trackIds })
 		});
-		this.items = [...this.items, created];
+		const added = (list: Playlist[]) => [...list.filter((p) => p.id !== created.id), created];
+		this.items = added(this.items);
+		this.#list.confirm((l) => ({ ...l, playlists: added(l.playlists) }));
 		return created;
 	}
 
@@ -136,20 +128,26 @@ class Playlists {
 			body: JSON.stringify(patch)
 		});
 		this.#replace(updated);
+		this.#list.confirm((l) => ({
+			...l,
+			playlists: l.playlists.map((p) => (p.id === id ? updated : p))
+		}));
 		return updated;
 	}
 
 	/** Update the screen immediately, then save; put things back if saving fails. */
-	async #optimistic(id: string, patch: Partial<Playlist> & Editable) {
-		const before = this.get(id);
-		if (!before) return;
-		this.#replace({ ...before, ...(patch as Partial<Playlist>) });
-		try {
-			await this.update(id, patch);
-		} catch (err) {
-			this.#replace(before);
-			throw err;
-		}
+	#optimistic(id: string, patch: Partial<Playlist> & Editable) {
+		return this.#list.change(async () => {
+			const before = this.get(id);
+			if (!before) return;
+			this.#replace({ ...before, ...(patch as Partial<Playlist>) });
+			try {
+				await this.update(id, patch);
+			} catch (err) {
+				this.#replace(before);
+				throw err;
+			}
+		});
 	}
 
 	togglePin(id: string) {
@@ -188,7 +186,9 @@ class Playlists {
 
 	async remove(id: string) {
 		await api(`/playlists/${id}`, { method: 'DELETE' });
-		this.items = this.items.filter((p) => p.id !== id);
+		const without = (list: Playlist[]) => list.filter((p) => p.id !== id);
+		this.items = without(this.items);
+		this.#list.confirm((l) => ({ ...l, playlists: without(l.playlists) }));
 	}
 
 	/** Resize, upload straight to S3 through a presigned link, then attach it. */
